@@ -98,6 +98,11 @@ export default function StudentCard({
         <Stat label="משפטים" value={String(p.readSentences)} />
         <Stat label="רצף ימים" value={`🔥 ${p.dailyStreak}`} />
       </div>
+      {p.listenSeen > 0 && (
+        <div className="mt-2 text-xs font-bold text-slate-600 bg-emerald-50/60 border border-emerald-100 rounded-xl px-3 py-2">
+          👂 שומעים ובוחרים: {p.listenKnown} מתוך {p.listenSeen} מילים כבר באוסף (מזהה אותן גם כתובות)
+        </div>
+      )}
       {p.sightSeen > 0 && (
         <div className="mt-2 text-xs font-bold text-slate-600 bg-violet-50/60 border border-violet-100 rounded-xl px-3 py-2">
           ⚡ קריאה מהירה: {p.sightKnown} מתוך {p.sightSeen} מילים נקראות במבט אחד

@@ -756,3 +756,25 @@ describe('sight words', () => {
     assert.equal(s.progress.sightKnown, 1);
   });
 });
+
+describe('listen and pick', () => {
+  test('page is for kids, can be switched off, activity accepted, parent summary', async () => {
+    const kid = await login(famA.kid, '5555');
+    const page = await fetch(BASE + '/practice/listen', { headers: { Cookie: await cookieOf(kid) }, redirect: 'manual' });
+    assert.equal(page.status, 200);
+    assert.ok((await page.text()).includes('שומעים ובוחרים'));
+    const asParent = await fetch(BASE + '/practice/listen', { headers: { Cookie: await cookieOf(parentA) }, redirect: 'manual' });
+    assert.ok([303, 307, 308].includes(asParent.status));
+    await parentA('PATCH', `/api/family/students/${kidAId}`, { settings: { disabledModules: ['listen'], dailyGoalMinutes: 0 } });
+    const off = await fetch(BASE + '/practice/listen', { headers: { Cookie: await cookieOf(kid) }, redirect: 'manual' });
+    assert.ok([303, 307, 308].includes(off.status));
+    await parentA('PATCH', `/api/family/students/${kidAId}`, { settings: { disabledModules: [], dailyGoalMinutes: 0 } });
+    assert.equal((await kid('POST', '/api/me/activity', { module: 'listen', answers: 8, correct: 7, seconds: 120 })).status, 200);
+    const { json: p } = await kid('GET', '/api/me/progress');
+    const listenStats = { red: { h: 2, r: 2, c: 4, w: 0, t: 1 }, table: { h: 1, r: 0, c: 1, w: 1, t: 1 } };
+    await kid('PUT', '/api/me/progress', { data: { ...p.data, listenStats }, baseVersion: p.version });
+    const s = (await parentA('GET', '/api/family')).json.students.find((x) => x.id === kidAId);
+    assert.equal(s.progress.listenSeen, 2);
+    assert.equal(s.progress.listenKnown, 1);
+  });
+});
