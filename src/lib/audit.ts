@@ -18,7 +18,9 @@ export type AuditAction =
   | 'wordlist.delete'
   | 'coins.adjust'
   | 'coins.recompute'
-  | 'coins.suspicious';
+  | 'coins.suspicious'
+  | 'sound.put'
+  | 'sound.delete';
 
 export async function audit(
   actorId: string | null,
