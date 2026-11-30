@@ -3,6 +3,7 @@ import { AVATARS, PETS, THEMES } from './catalog';
 import { audit } from './audit';
 import { query, withTransaction } from './db';
 import { addDays, todayStr } from './review';
+import { listenSummary } from './listen';
 
 export type ProgressData = Record<string, unknown>;
 export type Progress = { data: ProgressData; version: number; updatedAt: string };
@@ -200,6 +201,7 @@ export function summarize(data: ProgressData | undefined) {
     ...readingSummary(data?.readingStats),
     ...speakingSummary(data?.speakingStats),
     ...sightSummary(data?.sightStats),
+    ...listenSummary(data?.listenStats),
   };
 }
 

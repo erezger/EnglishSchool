@@ -67,6 +67,7 @@ export function estimateFromProgress(d: Data): RecomputeLine[] {
   if (reading > 0) lines.push({ label: 'הבנת הנקרא', detail: '', coins: reading });
 
   add('מילים מהירות', Object.values(obj(d.sightStats)).filter((s) => (s?.c ?? 0) > 0).length, COINS.sightCorrect);
+  add('שומעים ובוחרים – מילים שזוהו', Object.values(obj(d.listenStats)).filter((s) => (s?.c ?? 0) > 0).length, COINS.listenHear);
   add('דיבור', Object.values(obj(d.speakingStats)).filter((s) => (s?.ok ?? 0) > 0).length, COINS.speakingOk);
 
   const bought = arr(d.ownedItems)

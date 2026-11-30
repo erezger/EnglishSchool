@@ -41,6 +41,7 @@ export default async function PracticePage({ searchParams }: { searchParams: Pro
       badge: daily.streak > 0 ? `🔥 ${daily.streak}` : undefined,
       tone: 'sky',
     },
+    { href: '/practice/listen', icon: '👂', title: 'שומעים ובוחרים', desc: 'שומעים מילה ובוחרים תמונה. בלי לקרוא, בלי שעון', tone: 'emerald' },
     { href: '/practice/spell', icon: '🐝', title: 'שומעים ומאייתים', desc: 'מאייתים מילים לפי שמות האותיות', tone: 'yellow' },
     { href: '/practice/dictation', icon: '✍️', title: 'הכתבה', desc: 'שומעים משפט שלם ומקלידים', tone: 'indigo' },
     { href: '/practice/reading', icon: '📖', title: 'קוראים ומבינים', desc: 'סיפורים קצרים עם שאלות הבנה', tone: 'pink' },
