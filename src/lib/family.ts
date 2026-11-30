@@ -275,9 +275,19 @@ export async function createGuardian(
   }
 }
 
-/** Update a kid's display name and/or grade. */
+/** Update a kid's display name, username (login), grade and/or settings. */
 export async function updateStudent(actor: SessionUser, member: MemberRow, body: Record<string, unknown>) {
   const displayName = body.displayName === undefined ? null : requireDisplayName(body.displayName);
+  const username = body.username === undefined ? null : requireUsername(body.username);
+  if (username && username !== member.username) {
+    try {
+      await query('UPDATE users SET username = $2 WHERE id = $1', [member.id, username]);
+    } catch (err) {
+      if (usernameTaken(err)) throw new HttpError(409, 'username_taken', 'שם המשתמש הזה כבר תפוס');
+      throw err;
+    }
+    await audit(actor.id, 'user.update', member.id, { username, previousUsername: member.username });
+  }
   const setGrade = body.grade !== undefined;
   const settings = body.settings === undefined ? null : JSON.stringify(cleanSettings(body.settings));
   const grade = setGrade ? cleanGrade(body.grade) : null;

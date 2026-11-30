@@ -1,5 +1,7 @@
 'use client';
 
+import { playRecorded, stopRecorded } from './recorded-sounds';
+
 /**
  * Browser text-to-speech for English practice (Web Speech API).
  * Same letter-name spellings the original game uses (src/content/game.ts LETTER_BANK).
@@ -45,6 +47,7 @@ let sequenceId = 0;
 
 export function stopSpeaking() {
   sequenceId++;
+  stopRecorded();
   if (speechSupported()) window.speechSynthesis.cancel();
 }
 
@@ -76,9 +79,20 @@ export function speak(text: string, { rate = 0.9, interrupt = true } = {}): Prom
  */
 export const letterSpeech = (ch: string) => (/^[a-z]$/i.test(ch) ? `${ch.toUpperCase()}.` : '');
 
+/** A letter's ABC name: the admin recording when there is one, otherwise text-to-speech. */
 export function speakLetter(ch: string, rate = 0.95) {
   const text = letterSpeech(ch);
-  if (text) void speak(text, { rate });
+  if (!text) return;
+  stopSpeaking();
+  void playRecorded('name', ch).then((played) => {
+    if (!played) void speak(text, { rate });
+  });
+}
+
+/** Same, but resolves when done (for sequences). Doesn't interrupt what is already queued. */
+async function sayLetter(ch: string, rate: number) {
+  if (await playRecorded('name', ch)) return;
+  await speak(letterSpeech(ch), { rate, interrupt: false });
 }
 
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -103,7 +117,7 @@ export async function spellOut(word: string, onLetter: (index: number) => void, 
     await pause(slow ? 260 : 160);
     if (id !== sequenceId) return;
     onLetter(i);
-    await speak(name, { rate: slow ? 0.75 : 0.9, interrupt: false });
+    await sayLetter(ch, slow ? 0.75 : 0.9);
   }
   if (id !== sequenceId) return;
   onLetter(-1);

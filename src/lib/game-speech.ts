@@ -1,6 +1,7 @@
 'use client';
 
 import { LETTER_BANK } from '@/content/game';
+import { playRecorded, playRecordedSequence, preloadRecorded, stopRecorded } from './recorded-sounds';
 
 /**
  * The game's English speech (same behaviour as the original): best English voice first,
@@ -51,7 +52,7 @@ function utter(text: string, multiplier: number) {
 }
 
 function say(parts: [string, number][]) {
-  stopRecording();
+  stopRecorded();
   if (!supported()) return;
   try {
     window.speechSynthesis.cancel();
@@ -63,70 +64,40 @@ function say(parts: [string, number][]) {
 }
 
 export const speakWord = (text: string) => text && say([[String(text), 1]]);
-/** ABC name of a letter or digraph: "A." / "S. H." — a lone capital is read as its name (see speech.ts). */
+
+/**
+ * ABC name of a letter or digraph. Plays the admin recordings when they exist ("S" then "H"),
+ * otherwise text-to-speech of "A." / "S. H." (a lone capital is read as its name, see speech.ts).
+ */
 export function speakLetterName(key: string) {
-  const letters = key.toUpperCase().replace(/[^A-Z]/g, '').split('');
-  if (letters.length) say([[letters.map((l) => `${l}.`).join(' '), 0.92]]);
-}
-/* ---- recorded phonics sounds (admin-recorded; text-to-speech is the fallback) ---- */
-
-let recorded: Promise<Record<string, number>> | null = null;
-let playing: HTMLAudioElement | null = null;
-
-/** Which phonics sounds have a recording (fetched once per page). */
-function recordedSounds(): Promise<Record<string, number>> {
-  recorded ??= fetch('/api/sounds', { cache: 'no-store' })
-    .then((r) => (r.ok ? r.json() : { sounds: { phoneme: {} } }))
-    .then((j: { sounds?: { phoneme?: Record<string, number> } }) => j.sounds?.phoneme ?? {})
-    .catch(() => ({}));
-  return recorded;
+  const letters = key.toLowerCase().replace(/[^a-z]/g, '').split('');
+  if (!letters.length) return;
+  stopGameSpeech();
+  void playRecordedSequence('name', letters).then((played) => {
+    if (!played) say([[letters.map((l) => `${l.toUpperCase()}.`).join(' '), 0.92]]);
+  });
 }
 
-/** Fetch the recordings list early so the first tap plays without a delay. */
-export function preloadRecordedSounds() {
-  if (typeof window !== 'undefined') void recordedSounds();
-}
-
-/** Call after recording a new sound, so this page picks it up. */
-export function refreshRecordedSounds() {
-  recorded = null;
-}
-
-function stopRecording() {
-  if (playing) {
-    playing.pause();
-    playing = null;
-  }
-}
-
+/**
+ * Phonics sound of a letter or digraph. A recording replaces text-to-speech completely
+ * (record "a ... apple" if the example word should be heard); without one: TTS sound + example word.
+ */
 export function speakPhonics(key: string, withExample = false) {
   const k = key.toLowerCase();
   const info = LETTER_BANK[k];
-  const example = withExample && info?.exampleWord ? info.exampleWord : '';
-  stopRecording();
-  if (supported()) window.speechSynthesis.cancel();
-  void recordedSounds().then((sounds) => {
-    const version = sounds[k];
-    if (!version) {
-      const parts: [string, number][] = [[info ? info.phoneme : key, 0.85]];
-      if (example) parts.push([example, 0.95]);
-      say(parts);
-      return;
-    }
-    const audio = new Audio(`/api/sounds/phoneme/${encodeURIComponent(k)}?v=${version}`);
-    playing = audio;
-    if (example) audio.onended = () => playing === audio && say([[example, 0.95]]);
-    audio.play().catch(() => {
-      // can't play the recording (format / autoplay): say it the old way
-      if (playing !== audio) return;
-      playing = null;
-      const parts: [string, number][] = [[info ? info.phoneme : key, 0.85]];
-      if (example) parts.push([example, 0.95]);
-      say(parts);
-    });
+  stopGameSpeech();
+  void playRecorded('phoneme', k).then((played) => {
+    if (played) return;
+    const parts: [string, number][] = [[info ? info.phoneme : key, 0.85]];
+    if (withExample && info?.exampleWord) parts.push([info.exampleWord, 0.95]);
+    say(parts);
   });
 }
+
+/** Fetch the recordings list early so the first tap plays without a delay. */
+export const preloadRecordedSounds = preloadRecorded;
+
 export function stopGameSpeech() {
-  stopRecording();
+  stopRecorded();
   if (supported()) window.speechSynthesis.cancel();
 }

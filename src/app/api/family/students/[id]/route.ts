@@ -5,7 +5,7 @@ export const dynamic = 'force-dynamic';
 
 type Ctx = { params: Promise<{ id: string }> };
 
-/** PATCH /api/family/students/:id { displayName?, grade? } */
+/** PATCH /api/family/students/:id { displayName?, username?, grade?, settings? } */
 export const PATCH = route<Ctx>(async (req, { params }) => {
   const { user, familyId } = await guardianContext(req);
   const student = await getMember(familyId, (await params).id, 'student');

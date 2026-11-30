@@ -3,7 +3,7 @@ import { soundManifest } from '@/lib/sounds';
 
 export const dynamic = 'force-dynamic';
 
-/** GET /api/sounds — which recordings exist: { phoneme: { a: <version>, ... } }. Any signed-in user. */
+/** GET /api/sounds — which recordings exist: { name: { a: <version> }, phoneme: { a: <version>, sh: ... } }. Any signed-in user. */
 export const GET = route(async () => {
   await requireUser();
   return json({ sounds: await soundManifest() });
