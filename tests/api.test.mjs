@@ -757,6 +757,23 @@ describe('sight words', () => {
   });
 });
 
+describe('change a kid username', () => {
+  test('parent renames the login; old name stops working; taken / invalid names refused', async () => {
+    const newName = `ren_${rnd()}`;
+    assert.equal((await parentA('PATCH', `/api/family/students/${kidAId}`, { username: famB.kid })).status, 409);
+    assert.equal((await parentA('PATCH', `/api/family/students/${kidAId}`, { username: 'a b' })).status, 400);
+    assert.equal((await parentB('PATCH', `/api/family/students/${kidAId}`, { username: newName })).status, 404, 'other family');
+    assert.equal((await parentA('PATCH', `/api/family/students/${kidAId}`, { username: newName.toUpperCase() })).status, 200);
+    const s = (await parentA('GET', '/api/family')).json.students.find((x) => x.id === kidAId);
+    assert.equal(s.username, newName);
+    const old = client();
+    assert.equal((await old('POST', '/api/auth/login', { username: famA.kid, secret: '5555' })).status, 401);
+    await login(newName, '5555');
+    // put it back for the rest of the suite
+    assert.equal((await parentA('PATCH', `/api/family/students/${kidAId}`, { username: famA.kid })).status, 200);
+  });
+});
+
 describe('listen and pick', () => {
   test('page is for kids, can be switched off, activity accepted, parent summary', async () => {
     const kid = await login(famA.kid, '5555');
@@ -808,5 +825,21 @@ describe('recorded sounds', () => {
     assert.equal((await kid('DELETE', '/api/sounds/phoneme/a')).status, 403);
     assert.equal((await admin('DELETE', '/api/sounds/phoneme/a')).status, 200);
     assert.equal((await kid('GET', '/api/sounds')).json.sounds.phoneme.a, undefined);
+  });
+
+  test('letter names are a separate set: single letters only', async () => {
+    const bytes = new Uint8Array([1, 2, 3]);
+    const p = (kind, key) =>
+      fetch(BASE + `/api/sounds/${kind}/${key}`, { method: 'PUT', headers: { Cookie: '', 'Content-Type': 'audio/mpeg', Origin: BASE }, body: bytes });
+    assert.equal((await p('name', 'a')).status, 401);
+    const putAs = async (kind, key) =>
+      fetch(BASE + `/api/sounds/${kind}/${key}`, { method: 'PUT', headers: { Cookie: await cookieOf(admin), 'Content-Type': 'audio/mpeg', Origin: BASE }, body: bytes });
+    assert.equal((await putAs('name', 'w')).status, 200);
+    assert.equal((await putAs('name', 'sh')).status, 404, 'digraph names are their letters');
+    assert.equal((await putAs('voice', 'a')).status, 404);
+    const { json: m } = await admin('GET', '/api/sounds');
+    assert.ok(m.sounds.name.w > 0);
+    assert.equal(m.sounds.phoneme.w, undefined, 'a name is not a sound');
+    assert.equal((await admin('DELETE', '/api/sounds/name/w')).status, 200);
   });
 });

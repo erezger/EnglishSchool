@@ -30,6 +30,7 @@ export default function StudentCard({
   const [rewardTitle, setRewardTitle] = useState('');
   const [rewardCost, setRewardCost] = useState('');
   const [name, setName] = useState(student.displayName);
+  const [username, setUsername] = useState(student.username);
   const [grade, setGrade] = useState<string>(student.grade ? String(student.grade) : '');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -231,6 +232,30 @@ export default function StudentCard({
                 <Field label="שם תצוגה" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} />
               </div>
               <Btn type="submit" className="self-end" disabled={busy || name.trim() === student.displayName || !name.trim()}>
+                שמור
+              </Btn>
+            </form>
+            <form
+              className="flex gap-2 mb-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void act(() => api(`${base}${qs}`, { method: 'PATCH', body: { username } }));
+              }}
+            >
+              <div className="flex-1">
+                <Field
+                  label="שם משתמש (לכניסה)"
+                  hint="אותיות, ספרות, נקודה או מקף. הקוד (PIN) לא משתנה."
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  maxLength={32}
+                  dir="ltr"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                />
+              </div>
+              <Btn type="submit" className="self-end mb-5" disabled={busy || username.trim().toLowerCase() === student.username || !username.trim()}>
                 שמור
               </Btn>
             </form>
