@@ -62,9 +62,10 @@ function say(parts: [string, number][]) {
 }
 
 export const speakWord = (text: string) => text && say([[String(text), 1]]);
+/** ABC name of a letter or digraph: "A." / "S. H." — a lone capital is read as its name (see speech.ts). */
 export function speakLetterName(key: string) {
-  const info = LETTER_BANK[key.toLowerCase()];
-  say([[info ? info.ttsLetterName : key.toUpperCase(), 0.92]]);
+  const letters = key.toUpperCase().replace(/[^A-Z]/g, '').split('');
+  if (letters.length) say([[letters.map((l) => `${l}.`).join(' '), 0.92]]);
 }
 export function speakPhonics(key: string, withExample = false) {
   const info = LETTER_BANK[key.toLowerCase()];
