@@ -51,6 +51,8 @@ export default function SoundRecorder() {
   const [recording, setRecording] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const rec = useRef<{ recorder: MediaRecorder; timer: ReturnType<typeof setTimeout> } | null>(null);
+  const starting = useRef(false); // a second tap while the mic is opening must not start a second recorder
+  const player = useRef<HTMLAudioElement | null>(null);
   const fileFor = useRef<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -80,14 +82,19 @@ export default function SoundRecorder() {
 
   async function start(key: string) {
     if (rec.current) return stop();
+    if (starting.current) return;
+    starting.current = true;
     setError(null);
+    player.current?.pause();
     let stream: MediaStream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
     } catch {
+      starting.current = false;
       setError('אין גישה למיקרופון. צריך לאשר מיקרופון בדפדפן.');
       return;
     }
+    starting.current = false;
     const mime = recorderMime();
     const recorder = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
     const chunks: Blob[] = [];
@@ -107,12 +114,16 @@ export default function SoundRecorder() {
   function stop() {
     if (!rec.current) return;
     clearTimeout(rec.current.timer);
-    rec.current.recorder.stop();
+    if (rec.current.recorder.state !== 'inactive') rec.current.recorder.stop();
   }
 
   function play(key: string, version = sounds?.[key]) {
     if (!version) return;
-    void new Audio(`/api/sounds/${kind}/${encodeURIComponent(key)}?v=${version}`).play().catch(() => setError('לא הצלחתי לנגן את ההקלטה בדפדפן הזה'));
+    // one player: a new play stops the previous one instead of overlapping it
+    player.current?.pause();
+    const audio = new Audio(`/api/sounds/${kind}/${encodeURIComponent(key)}?v=${version}`);
+    player.current = audio;
+    void audio.play().catch(() => player.current === audio && setError('לא הצלחתי לנגן את ההקלטה בדפדפן הזה'));
   }
 
   async function remove(key: string) {
