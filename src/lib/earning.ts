@@ -98,4 +98,5 @@ export const COINS = {
   listenHear: 1, // hear a word and pick its picture, per word, once a day
   listenRead: 2, // read a word and pick its picture (no 🔊 help), per word, once a day
   listenRound: 3, // a round with at most one miss, once a day per topic
+  missionDay: 10, // all steps of the daily mission done, once a day
 } as const;
