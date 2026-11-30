@@ -11,7 +11,7 @@ import { Effects } from './Effects';
 import { GameProvider, useGame } from './GameContext';
 import Header from './Header';
 import LearnTab from './LearnTab';
-import { LevelBanner, LevelSelector } from './Levels';
+import { LevelBanner, LevelSelector, PathNext } from './Levels';
 import { AbcBoardModal, VoiceModal } from './Modals';
 import Notices from './Notices';
 import QuizTab from './QuizTab';
@@ -58,6 +58,7 @@ function Shell() {
       <main id="level-panel" className="scroll-mt-4 bg-white/95 backdrop-blur-md rounded-3xl shadow-lg border border-indigo-100/80 overflow-hidden">
         <LevelBanner />
         <TabContent />
+        <PathNext />
       </main>
       {g.modal === 'abc' && <AbcBoardModal />}
       {g.modal === 'voice' && <VoiceModal />}

@@ -517,6 +517,18 @@ describe('daily review (spaced repetition)', () => {
     assert.equal(review.count, 2, 'b is due, bat is new, a is not due yet');
   });
 
+  test('words in the mistakes bank come back every day, even when not due', async () => {
+    const { json: p } = await kid('GET', '/api/me/progress');
+    const reviewStats = { ...p.data.reviewStats, 'word:bat': { box: 4, due: '2999-01-01' } };
+    await kid('PUT', '/api/me/progress', { data: { ...p.data, reviewStats }, baseVersion: p.version });
+    assert.equal((await kid('GET', '/api/me/notices')).json.review.count, 1, 'only b is due');
+    const { json: p2 } = await kid('GET', '/api/me/progress');
+    await kid('PUT', '/api/me/progress', { data: { ...p2.data, mistakes: ['bat'] }, baseVersion: p2.version });
+    assert.equal((await kid('GET', '/api/me/notices')).json.review.count, 2, 'b is due and bat is in the mistakes bank');
+    const { json: p3 } = await kid('GET', '/api/me/progress');
+    await kid('PUT', '/api/me/progress', { data: { ...p3.data, mistakes: [], reviewStats: p.data.reviewStats }, baseVersion: p3.version });
+  });
+
   test('daily page: kids only', async () => {
     const kidPage = await fetch(BASE + '/practice/daily', { headers: { Cookie: await cookieOf(kid) } });
     assert.equal(kidPage.status, 200);

@@ -36,10 +36,6 @@ export default function LearnTab() {
             <span>🔤</span>
             <span>לוח ה-ABC המלא</span>
           </button>
-          <button onClick={() => g.setTab('blend')} className="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-extrabold text-xs sm:text-sm px-4 py-2.5 rounded-2xl transition flex items-center gap-1.5 cursor-pointer">
-            <span>עברי למכונת המילים</span>
-            <span>⬅️</span>
-          </button>
         </div>
       </div>
 

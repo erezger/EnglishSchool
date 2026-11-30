@@ -1,11 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { ALL_WORDS } from '@/content/game';
 import { canEarnOnce, COINS } from '@/lib/earning';
 import { speakPhonics, speakWord } from '@/lib/game-speech';
 import { useGame } from './GameContext';
-import QuizTab from './QuizTab';
 
 type BdQ = { mode: 'sound' | 'match'; target: string; word?: string; hebrew?: string; emoji?: string; upper?: string; prompt: string };
 
@@ -37,55 +35,11 @@ const shuffle = <T,>(arr: T[]): T[] => {
 
 export default function ChallengesTab() {
   const g = useGame();
-  const [practicing, setPracticing] = useState(false);
-  const mistakes = g.list('mistakes');
   const best = Number(g.data.bdBestScore) || 0;
-
-  if (practicing) return <QuizTab mistakeMode onExit={() => setPracticing(false)} />;
 
   return (
     <div className="p-4 sm:p-7">
       <div className="max-w-4xl mx-auto space-y-8">
-        <div className="bg-gradient-to-br from-rose-50/90 to-amber-50/70 border-2 border-rose-200 rounded-3xl p-5 sm:p-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-            <div>
-              <div className="inline-flex items-center gap-1.5 bg-rose-100 text-rose-800 text-xs font-extrabold px-3 py-1 rounded-full mb-1">
-                <span>🎯 בנק החיזוק האישי</span>
-                <span className="bg-amber-300 text-amber-950 px-2 py-0.5 rounded-full">+{COINS.mistakeWord} 🪙 למילה</span>
-              </div>
-              <h3 className="text-xl font-black text-slate-800">מילים שמתאמנים עליהן עוד קצת</h3>
-              <p className="text-sm text-slate-600">כל מילה שטעית בה נשמרת כאן אוטומטית. כשתעני עליה נכון היא תיעלם מהבנק ותקבלי מטבעות!</p>
-            </div>
-            {mistakes.length > 0 && (
-              <button
-                onClick={() => setPracticing(true)}
-                className="bg-rose-600 hover:bg-rose-700 text-white font-extrabold px-5 py-3 rounded-2xl shadow-md transition active:scale-95 cursor-pointer shrink-0"
-              >
-                🚀 תרגלי את בנק החיזוק
-              </button>
-            )}
-          </div>
-          {mistakes.length === 0 ? (
-            <div className="bg-white/80 rounded-2xl p-4 text-center text-sm font-bold text-emerald-700 border border-emerald-200">🌟 בנק החיזוק ריק כרגע! אין לך מילים שטעית בהן – עבודה נהדרת!</div>
-          ) : (
-            <div className="flex flex-wrap gap-2" dir="ltr" data-testid="mistake-bank">
-              {mistakes.map((w) => {
-                const obj = ALL_WORDS[w];
-                return (
-                  <button key={w} onClick={() => speakWord(w)} className="bg-white hover:bg-rose-100 border border-rose-200 px-3.5 py-2 rounded-xl flex items-center gap-2 shadow-2xs cursor-pointer transition">
-                    <span>{obj?.emoji ?? '🔤'}</span>
-                    <span className="en-text font-black text-rose-900">{w}</span>
-                    <span className="font-hebrew text-xs text-slate-500" dir="rtl">
-                      {obj?.hebrew ?? ''}
-                    </span>
-                    <span className="text-xs">🔊</span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
-
         <div className="bg-gradient-to-br from-teal-50/80 to-emerald-50/70 border-2 border-teal-200 rounded-3xl p-5 sm:p-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
             <div>
