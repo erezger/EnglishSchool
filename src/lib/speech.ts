@@ -70,9 +70,15 @@ export function speak(text: string, { rate = 0.9, interrupt = true } = {}): Prom
   });
 }
 
+/**
+ * What to hand the speech engine for a letter's ABC name. Engines say a lone capital letter
+ * with a full stop as its name ("A." = /eɪ/); respellings like "Ay" or "Are" get read as words.
+ */
+export const letterSpeech = (ch: string) => (/^[a-z]$/i.test(ch) ? `${ch.toUpperCase()}.` : '');
+
 export function speakLetter(ch: string, rate = 0.95) {
-  const name = LETTER_NAMES[ch.toLowerCase()];
-  if (name) void speak(name, { rate });
+  const text = letterSpeech(ch);
+  if (text) void speak(text, { rate });
 }
 
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -89,7 +95,7 @@ export async function spellOut(word: string, onLetter: (index: number) => void, 
   for (let i = 0; i < word.length; i++) {
     if (id !== sequenceId) return;
     const ch = word[i];
-    const name = LETTER_NAMES[ch.toLowerCase()];
+    const name = letterSpeech(ch);
     if (!name) {
       await pause(350); // space / hyphen / apostrophe
       continue;
