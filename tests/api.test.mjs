@@ -843,3 +843,20 @@ describe('recorded sounds', () => {
     assert.equal((await admin('DELETE', '/api/sounds/name/w')).status, 200);
   });
 });
+
+describe('daily mission', () => {
+  test('home shows the mission; steps count today activity', async () => {
+    const kid = await login(famB.kid, famB.pin);
+    const home = async () => (await fetch(BASE + '/', { headers: { Cookie: await cookieOf(kid) } })).text();
+    const strip = (h) => h.replace(/<!-- -->/g, '');
+    let html = strip(await home());
+    assert.ok(html.includes('המשימה של היום'));
+    const before = Number(html.match(/data-testid="mission-count">(\d) מתוך/)?.[1]);
+    await kid('POST', '/api/me/activity', { module: 'listen', answers: 8, correct: 8, seconds: 90 });
+    await kid('POST', '/api/me/activity', { module: 'game', answers: 9, correct: 9, seconds: 60 });
+    html = strip(await home());
+    const after = Number(html.match(/data-testid="mission-count">(\d) מתוך/)?.[1]);
+    assert.ok(after >= before, 'never goes down');
+    assert.ok(after >= 2, `game + listen steps done (got ${after})`);
+  });
+});
