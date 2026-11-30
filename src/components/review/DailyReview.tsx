@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { canEarnToday, COINS, payDaily } from '@/lib/earning';
 import { DAILY_BONUS, nextDaily, nextStat, reviewStatsOf, type ReviewExercise } from '@/lib/review';
 import { speak, speakLetter, spellOut, stopSpeaking, warmUpVoices } from '@/lib/speech';
 import { useRoundActivity } from '@/lib/use-activity';
@@ -15,6 +16,7 @@ export default function DailyReview({
   progress,
   today,
   exercises,
+  mistakeCount = 0,
   dueCount,
   newCount,
   daily,
@@ -23,6 +25,7 @@ export default function DailyReview({
   progress: { data: ProgressData; version: number };
   today: string;
   exercises: ReviewExercise[];
+  mistakeCount?: number;
   dueCount: number;
   newCount: number;
   daily: { last: string | null; streak: number };
@@ -32,6 +35,7 @@ export default function DailyReview({
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState<Answer[]>([]);
   const [bonus, setBonus] = useState(0);
+  const [fixed, setFixed] = useState(0); // coins for words that left the mistakes bank
   const doneToday = daily.last === today;
   const coins = Number(data.coins) || 0;
   const streak = (data.dailyReview as { streak?: number } | undefined)?.streak ?? daily.streak;
@@ -41,11 +45,17 @@ export default function DailyReview({
   function record(ex: ReviewExercise, correct: boolean) {
     const label = ex.kind === 'letter' ? ex.letter : ex.word;
     setAnswers((a) => [...a, { key: ex.key, label, correct }]);
+    if (ex.kind === 'word' && correct && strings(data.mistakes).includes(ex.word) && canEarnToday(data, `mistake:${ex.word}`)) setFixed((f) => f + COINS.mistakeWord);
     mutate((d) => {
       const stats = { ...reviewStatsOf(d) };
       stats[ex.key] = nextStat(stats[ex.key], correct, today);
       const next: ProgressData = { ...d, reviewStats: stats };
       if (ex.kind === 'word' && !correct) next.mistakes = [...new Set([...strings(d.mistakes), ex.word])];
+      // the mistakes bank lives here now: a right answer takes the word out of the bank and pays like before
+      if (ex.kind === 'word' && correct && strings(d.mistakes).includes(ex.word)) {
+        next.mistakes = strings(d.mistakes).filter((w) => w !== ex.word);
+        return payDaily(next, `mistake:${ex.word}`, COINS.mistakeWord);
+      }
       if (ex.kind === 'spell') {
         const sp = { ...((d.spellingStats as Record<string, { c: number; w: number; s: number; t: number }>) ?? {}) };
         const prev = sp[ex.word] ?? { c: 0, w: 0, s: 0, t: 0 };
@@ -118,6 +128,8 @@ export default function DailyReview({
               <div className="text-6xl mb-3">⏰</div>
               <h2 className="text-2xl font-black text-slate-800 mb-2">{exercises.length} דברים לחזרה היום</h2>
               <p className="text-slate-600 mb-1">
+                {mistakeCount > 0 && <>🎯 {mistakeCount} מילים לחיזוק</>}
+                {mistakeCount > 0 && (dueCount > 0 || newCount > 0) && ' · '}
                 {dueCount > 0 && <>{dueCount} שהגיע הזמן לחזור עליהם</>}
                 {dueCount > 0 && newCount > 0 && ' · '}
                 {newCount > 0 && <>{newCount} חדשים</>}
@@ -162,6 +174,7 @@ export default function DailyReview({
               </span>
             ))}
           </div>
+          {fixed > 0 && <div className="text-rose-700 font-black mt-1">🎯 +{fixed} 🪙 על מילים שתיקנת מבנק החיזוק</div>}
           {right < answers.length && <p className="text-sm text-slate-500 mb-4">מה ששכחנו יחזור מחר 🙂</p>}
           <button onClick={goHome} className="px-8 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-lg shadow-md cursor-pointer">
             חזרה למשחק 🏠

@@ -112,7 +112,22 @@ export default function MissionCard() {
           );
         })}
       </div>
-      {allDone && <p className="text-sm font-bold text-emerald-800 mt-3">אפשר להמשיך לשחק, לנסות אתגר או לקנות משהו בחנות 🛍️</p>}
+      {allDone && (
+        <div className="flex flex-wrap items-center justify-between gap-2 mt-3">
+          <p className="text-sm font-bold text-emerald-800">אפשר להמשיך לשחק או לקנות משהו בחנות 🛍️</p>
+          {/* the b/d/p/q challenge is a bonus for after the mission, not another thing to choose from */}
+          <button
+            onClick={() => {
+              g.setTab('challenges');
+              document.getElementById('level-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }}
+            data-testid="mission-bonus"
+            className="bg-teal-600 hover:bg-teal-700 text-white font-black text-sm px-4 py-2 rounded-2xl shadow-sm transition active:scale-95 cursor-pointer"
+          >
+            ⚡ בונוס: אלופת <span className="en-text">b / d / p / q</span>
+          </button>
+        </div>
+      )}
     </section>
   );
 }
