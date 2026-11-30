@@ -194,4 +194,21 @@ export const MIGRATIONS: Migration[] = [
       );
     `,
   },
+  {
+    id: 7,
+    name: 'sound_recordings',
+    sql: `
+      -- Recorded audio that replaces the browser's text-to-speech, for every family
+      -- (e.g. kind 'phoneme', key 'a' = the sound of the letter a). Managed by admins.
+      CREATE TABLE sound_recordings (
+        kind        TEXT NOT NULL,
+        key         TEXT NOT NULL,
+        mime        TEXT NOT NULL,
+        data        BYTEA NOT NULL,
+        updated_by  UUID REFERENCES users(id) ON DELETE SET NULL,
+        updated_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+        PRIMARY KEY (kind, key)
+      );
+    `,
+  },
 ];

@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ALL_WORDS, LEVELS, type Level } from '@/content/game';
-import { initGameVoices, onVoicesChanged, setSlowSpeech, stopGameSpeech } from '@/lib/game-speech';
+import { initGameVoices, onVoicesChanged, preloadRecordedSounds, setSlowSpeech, stopGameSpeech } from '@/lib/game-speech';
 import { canEarnOnce, canEarnToday, COINS, payDaily, payOnce, withPaidOnce } from '@/lib/earning';
 import { todayStr } from '@/lib/review';
 import type { KidSettings } from '@/lib/modules';
@@ -181,6 +181,7 @@ export function GameProvider({
     onVoicesChanged(init);
   }, [data.preferredVoiceName]);
   useEffect(() => setSlowSpeech(!!data.slowSpeech), [data.slowSpeech]);
+  useEffect(() => preloadRecordedSounds(), []);
 
   // daily streak on first open of the day (same rule as the original)
   useEffect(() => {

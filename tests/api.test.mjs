@@ -778,3 +778,35 @@ describe('listen and pick', () => {
     assert.equal(s.progress.listenKnown, 1);
   });
 });
+
+describe('recorded sounds', () => {
+  const put = async (who, key, body, type = 'audio/webm') =>
+    fetch(BASE + `/api/sounds/phoneme/${key}`, {
+      method: 'PUT',
+      headers: { Cookie: await cookieOf(who), 'Content-Type': type, Origin: BASE },
+      body,
+    });
+
+  test('admins record, everyone signed in can play, others cannot change', async () => {
+    const bytes = new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, 1, 2, 3, 4]);
+    assert.equal((await put(admin, 'a', bytes, 'audio/webm;codecs=opus')).status, 200);
+    assert.equal((await put(parentA, 'a', bytes)).status, 403);
+    const kid = await login(famA.kid, '5555');
+    assert.equal((await put(kid, 'a', bytes)).status, 403);
+    assert.equal((await put(admin, 'nope', bytes)).status, 404);
+    assert.equal((await put(admin, 'b', bytes, 'text/html')).status, 415);
+    assert.equal((await put(admin, 'b', new Uint8Array(500 * 1024))).status, 413);
+
+    const { json: m } = await kid('GET', '/api/sounds');
+    assert.ok(m.sounds.phoneme.a > 0, 'manifest lists the recording');
+    const file = await fetch(BASE + `/api/sounds/phoneme/a?v=${m.sounds.phoneme.a}`, { headers: { Cookie: await cookieOf(kid) } });
+    assert.equal(file.status, 200);
+    assert.equal(file.headers.get('content-type'), 'audio/webm');
+    assert.deepEqual(new Uint8Array(await file.arrayBuffer()), bytes);
+    assert.equal((await fetch(BASE + '/api/sounds/phoneme/a')).status, 401, 'not public');
+
+    assert.equal((await kid('DELETE', '/api/sounds/phoneme/a')).status, 403);
+    assert.equal((await admin('DELETE', '/api/sounds/phoneme/a')).status, 200);
+    assert.equal((await kid('GET', '/api/sounds')).json.sounds.phoneme.a, undefined);
+  });
+});

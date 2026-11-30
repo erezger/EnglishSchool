@@ -18,6 +18,7 @@
 - Main game rewritten in React, `src/legacy` removed (PRs #17–#20)
 - Coin economy: learning pays once a day per item, tests only the first time, shop ×5, parent recompute; fix: game ignored completed levels (opened at level 1, no ✓ marks) (PR #21)
 - "שומעים ובוחרים": vocabulary by listening, then reading, and picking the picture (no timer), on the word bank and class lists
+- Recorded phonics sounds: admin records/uploads each letter sound (/admin), the game plays them instead of text-to-speech
 
 Ideas and requests not built yet, roughly by priority. Move an item to a branch/PR when work starts.
 
