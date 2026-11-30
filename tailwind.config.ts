@@ -6,8 +6,8 @@ const config: Config = {
   theme: {
     extend: {
       fontFamily: {
-        hebrew: ['Rubik', 'sans-serif'],
-        english: ['Nunito', 'sans-serif'],
+        hebrew: ['Rubik', 'var(--emoji-fonts)', 'sans-serif'],
+        english: ['Nunito', 'var(--emoji-fonts)', 'sans-serif'],
       },
       animation: {
         pop: 'pop 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275)',

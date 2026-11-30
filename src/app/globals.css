@@ -33,8 +33,13 @@ body.theme-neon {
     --banner-gradient: linear-gradient(270deg, #db2777 0%, #059669 100%);
 }
 
+/* the computer's own emoji first; the Noto web font only fills in emoji it doesn't have */
+:root {
+    --emoji-fonts: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji';
+}
+
 body {
-    font-family: 'Rubik', sans-serif;
+    font-family: 'Rubik', var(--emoji-fonts), sans-serif;
     background: var(--bg-gradient);
     min-height: 100vh;
     -webkit-tap-highlight-color: transparent;
@@ -46,7 +51,7 @@ body {
 }
 
 .en-text {
-    font-family: 'Nunito', sans-serif;
+    font-family: 'Nunito', var(--emoji-fonts), sans-serif;
     direction: ltr;
     unicode-bidi: isolate;
 }
