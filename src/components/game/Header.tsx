@@ -38,7 +38,7 @@ export default function Header() {
   }
 
   return (
-    <header className="bg-white/95 backdrop-blur-md rounded-3xl shadow-md border border-indigo-100/80 p-4 sm:p-5 mb-5">
+    <header className="relative z-30 bg-white/95 backdrop-blur-md rounded-3xl shadow-md border border-indigo-100/80 p-4 sm:p-5 mb-5">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
           <button
