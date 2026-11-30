@@ -18,6 +18,8 @@ export type ReviewExercise =
 export const INTERVALS = [0, 1, 2, 4, 7, 14, 30];
 export const MAX_SESSION = 15;
 const NEW_PER_DAY = 5;
+/** At most this many words from the mistakes bank in one session. */
+const MAX_MISTAKES = 6;
 export const DAILY_BONUS = 5;
 const TIME_ZONE = 'Asia/Jerusalem';
 
@@ -85,10 +87,20 @@ export function planSession(
 ) {
   const stats = reviewStatsOf(data);
   const keys = reviewableKeys(data, meanings);
-  const due = keys.filter((k) => stats[k] && stats[k].due <= today).sort((a, b) => stats[a].due.localeCompare(stats[b].due));
-  const fresh = shuffle(keys.filter((k) => !stats[k]), rand).slice(0, NEW_PER_DAY);
-  const chosen = [...due, ...fresh].slice(0, MAX_SESSION);
-  return { keys: shuffle(chosen, rand), dueCount: due.length, newCount: fresh.length, tracked: Object.keys(stats).length };
+  // words from the mistakes bank come every day until she gets them right (then they leave the bank)
+  const phonics = new Set(PHONICS_WORDS.map((w) => w.word));
+  const mistakes = [...new Set(strings(data.mistakes))].filter((w) => phonics.has(w)).map((w) => `word:${w}`).slice(0, MAX_MISTAKES);
+  const rest = keys.filter((k) => !mistakes.includes(k));
+  const due = rest.filter((k) => stats[k] && stats[k].due <= today).sort((a, b) => stats[a].due.localeCompare(stats[b].due));
+  const fresh = shuffle(rest.filter((k) => !stats[k]), rand).slice(0, NEW_PER_DAY);
+  const chosen = [...mistakes, ...due, ...fresh].slice(0, MAX_SESSION);
+  return {
+    keys: shuffle(chosen, rand),
+    mistakeCount: mistakes.length,
+    dueCount: due.length,
+    newCount: fresh.length,
+    tracked: Object.keys(stats).length,
+  };
 }
 
 /** Turns review keys into exercises (multiple-choice options drawn from the same content). */

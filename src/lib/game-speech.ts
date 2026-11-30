@@ -1,6 +1,7 @@
 'use client';
 
 import { LETTER_BANK } from '@/content/game';
+import { playRecorded, playRecordedSequence, preloadRecorded, stopRecorded } from './recorded-sounds';
 
 /**
  * The game's English speech (same behaviour as the original): best English voice first,
@@ -51,6 +52,7 @@ function utter(text: string, multiplier: number) {
 }
 
 function say(parts: [string, number][]) {
+  stopRecorded();
   if (!supported()) return;
   try {
     window.speechSynthesis.cancel();
@@ -62,16 +64,40 @@ function say(parts: [string, number][]) {
 }
 
 export const speakWord = (text: string) => text && say([[String(text), 1]]);
+
+/**
+ * ABC name of a letter or digraph. Plays the admin recordings when they exist ("S" then "H"),
+ * otherwise text-to-speech of "A." / "S. H." (a lone capital is read as its name, see speech.ts).
+ */
 export function speakLetterName(key: string) {
-  const info = LETTER_BANK[key.toLowerCase()];
-  say([[info ? info.ttsLetterName : key.toUpperCase(), 0.92]]);
+  const letters = key.toLowerCase().replace(/[^a-z]/g, '').split('');
+  if (!letters.length) return;
+  stopGameSpeech();
+  void playRecordedSequence('name', letters).then((played) => {
+    if (!played) say([[letters.map((l) => `${l.toUpperCase()}.`).join(' '), 0.92]]);
+  });
 }
+
+/**
+ * Phonics sound of a letter or digraph. A recording replaces text-to-speech completely
+ * (record "a ... apple" if the example word should be heard); without one: TTS sound + example word.
+ */
 export function speakPhonics(key: string, withExample = false) {
-  const info = LETTER_BANK[key.toLowerCase()];
-  const parts: [string, number][] = [[info ? info.phoneme : key, 0.85]];
-  if (withExample && info?.exampleWord) parts.push([info.exampleWord, 0.95]);
-  say(parts);
+  const k = key.toLowerCase();
+  const info = LETTER_BANK[k];
+  stopGameSpeech();
+  void playRecorded('phoneme', k).then((played) => {
+    if (played) return;
+    const parts: [string, number][] = [[info ? info.phoneme : key, 0.85]];
+    if (withExample && info?.exampleWord) parts.push([info.exampleWord, 0.95]);
+    say(parts);
+  });
 }
+
+/** Fetch the recordings list early so the first tap plays without a delay. */
+export const preloadRecordedSounds = preloadRecorded;
+
 export function stopGameSpeech() {
+  stopRecorded();
   if (supported()) window.speechSynthesis.cancel();
 }

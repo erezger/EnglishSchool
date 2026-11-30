@@ -29,6 +29,7 @@ export default async function DailyPage() {
       progress={{ data: progress.data, version: progress.version }}
       today={today}
       exercises={buildExercises(plan.keys, meanings)}
+      mistakeCount={plan.mistakeCount}
       dueCount={plan.dueCount}
       newCount={plan.newCount}
       daily={dailyReviewOf(progress.data)}

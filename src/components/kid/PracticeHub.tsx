@@ -8,6 +8,8 @@ export type HubItem = {
   title: string;
   desc: string;
   badge?: string;
+  /** shown under "מומלץ עכשיו"; the rest are folded under "עוד תרגולים" */
+  recommended?: boolean;
   tone: 'amber' | 'sky' | 'yellow' | 'indigo' | 'violet' | 'emerald' | 'pink';
 };
 
@@ -51,22 +53,48 @@ export default function PracticeHub({
           {goal.minutes >= goal.target && <div className="text-xs font-bold text-emerald-700 mt-2">כל הכבוד! עמדת במטרה היומית 🎉</div>}
         </div>
       )}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        {items.map((it) => (
-          <a
-            key={it.href}
-            href={it.href}
-            className={`relative block bg-gradient-to-l ${TONES[it.tone]} border-2 rounded-3xl p-5 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition`}
-          >
-            {it.badge && (
-              <span className="absolute top-3 left-3 text-xs font-black bg-white/90 border border-slate-200 rounded-full px-2.5 py-0.5">{it.badge}</span>
+      {(() => {
+        const top = items.filter((it) => it.recommended);
+        const more = items.filter((it) => !it.recommended);
+        if (!top.length) return <Cards items={items} />;
+        return (
+          <>
+            <h2 className="text-lg font-black text-slate-800 mb-2">⭐ מומלץ עכשיו</h2>
+            <div data-testid="hub-recommended">
+              <Cards items={top} />
+            </div>
+            {more.length > 0 && (
+              <details className="mt-6 group" data-testid="hub-more">
+                <summary className="cursor-pointer list-none inline-flex items-center gap-2 bg-white/90 hover:bg-white border-2 border-slate-200 rounded-2xl px-4 py-2 font-extrabold text-slate-700">
+                  <span className="transition group-open:rotate-90">‹</span> עוד תרגולים ({more.length})
+                </summary>
+                <div className="mt-4">
+                  <Cards items={more} />
+                </div>
+              </details>
             )}
-            <div className="text-4xl mb-2">{it.icon}</div>
-            <div className="text-xl font-black text-slate-800">{it.title}</div>
-            <div className="text-sm text-slate-600 mt-0.5">{it.desc}</div>
-          </a>
-        ))}
-      </div>
+          </>
+        );
+      })()}
     </KidShell>
+  );
+}
+
+function Cards({ items }: { items: HubItem[] }) {
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      {items.map((it) => (
+        <a
+          key={it.href}
+          href={it.href}
+          className={`relative block bg-gradient-to-l ${TONES[it.tone]} border-2 rounded-3xl p-5 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition`}
+        >
+          {it.badge && <span className="absolute top-3 left-3 text-xs font-black bg-white/90 border border-slate-200 rounded-full px-2.5 py-0.5">{it.badge}</span>}
+          <div className="text-4xl mb-2">{it.icon}</div>
+          <div className="text-xl font-black text-slate-800">{it.title}</div>
+          <div className="text-sm text-slate-600 mt-0.5">{it.desc}</div>
+        </a>
+      ))}
+    </div>
   );
 }

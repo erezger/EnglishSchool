@@ -4,6 +4,7 @@
  */
 export const MODULES = [
   { id: 'daily', title: '5 דקות ביום', icon: '⏰' },
+  { id: 'listen', title: 'שומעים ובוחרים', icon: '👂' },
   { id: 'spell', title: 'שומעים ומאייתים', icon: '🐝' },
   { id: 'dictation', title: 'הכתבה', icon: '✍️' },
   { id: 'reading', title: 'קוראים ומבינים', icon: '📖' },

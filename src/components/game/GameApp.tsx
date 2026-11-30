@@ -1,7 +1,9 @@
 'use client';
 
 import { useEffect } from 'react';
+import type { MissionToday } from '@/lib/mission';
 import type { KidSettings } from '@/lib/modules';
+import MissionCard from './MissionCard';
 import type { ProgressData } from '@/lib/use-progress';
 import BlendTab from './BlendTab';
 import ChallengesTab from './ChallengesTab';
@@ -9,7 +11,7 @@ import { Effects } from './Effects';
 import { GameProvider, useGame } from './GameContext';
 import Header from './Header';
 import LearnTab from './LearnTab';
-import { LevelBanner, LevelSelector } from './Levels';
+import { LevelBanner, LevelSelector, PathNext } from './Levels';
 import { AbcBoardModal, VoiceModal } from './Modals';
 import Notices from './Notices';
 import QuizTab from './QuizTab';
@@ -23,6 +25,7 @@ const THEMES = ['theme-classic', 'theme-unicorn', 'theme-ocean', 'theme-space', 
 export default function GameApp(props: {
   user: { id: string; displayName: string };
   settings: KidSettings;
+  mission: MissionToday;
   progress: { data: ProgressData; version: number };
 }) {
   return (
@@ -49,11 +52,13 @@ function Shell() {
   return (
     <div className="max-w-6xl mx-auto px-3 sm:px-5 py-4 sm:py-6 pb-20">
       <Header />
+      <MissionCard />
       <Notices />
       <LevelSelector />
-      <main className="bg-white/95 backdrop-blur-md rounded-3xl shadow-lg border border-indigo-100/80 overflow-hidden">
+      <main id="level-panel" className="scroll-mt-4 bg-white/95 backdrop-blur-md rounded-3xl shadow-lg border border-indigo-100/80 overflow-hidden">
         <LevelBanner />
         <TabContent />
+        <PathNext />
       </main>
       {g.modal === 'abc' && <AbcBoardModal />}
       {g.modal === 'voice' && <VoiceModal />}

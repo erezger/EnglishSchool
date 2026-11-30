@@ -34,6 +34,8 @@ export type StudentSummary = {
     speakingOk: number;
     sightSeen: number;
     sightKnown: number;
+    listenSeen: number;
+    listenKnown: number;
   };
   grade: number | null;
   settings: { disabledModules: string[]; dailyGoalMinutes: number };

@@ -45,6 +45,15 @@ export async function minutesToday(studentId: string): Promise<number> {
   return Math.floor(Number(rows[0]?.s ?? 0) / 60);
 }
 
+/** Today's answers and active seconds per module (for the daily mission). */
+export async function todayByModule(studentId: string): Promise<Record<string, { answers: number; seconds: number }>> {
+  const { rows } = await query<{ module: string; answers: number; seconds: number }>(
+    'SELECT module, answers, seconds FROM activity WHERE student_id = $1 AND day = $2',
+    [studentId, todayStr()],
+  );
+  return Object.fromEntries(rows.map((r) => [r.module, { answers: Number(r.answers) || 0, seconds: Number(r.seconds) || 0 }]));
+}
+
 export type DayRow = { day: string; minutes: number; answers: number; correct: number };
 export type ModuleRow = { module: string; minutes: number; answers: number; correct: number; prevMinutes: number; prevAnswers: number };
 

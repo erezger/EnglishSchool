@@ -55,8 +55,6 @@ export default function Notices() {
 
   const showPlacement =
     moduleEnabled(g.settings, 'placement') && !g.data.placement && g.list('completedLevels').length < LEVELS.length && !placementDismissed;
-  const review = notices?.review;
-  const showReview = review && review.count > 0 && !review.doneToday;
 
   return (
     <>
@@ -73,21 +71,6 @@ export default function Notices() {
           </div>
           <button onClick={() => void g.leave('/practice/check')} className="bg-amber-500 hover:bg-amber-600 text-white font-black px-5 py-2.5 rounded-2xl shadow-sm cursor-pointer">
             מתחילים 🚀
-          </button>
-        </div>
-      )}
-
-      {showReview && (
-        <div className="mb-5 bg-gradient-to-l from-sky-100 to-indigo-50 border-2 border-sky-300 rounded-3xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3" data-testid="review-banner">
-          <div className="flex items-center gap-3">
-            <span className="text-3xl">⏰</span>
-            <div>
-              <div className="font-black text-sky-950">{Number(review.count)} דברים לחזרה היום – 5 דקות!</div>
-              <div className="text-xs text-sky-900">{review.streak > 0 ? `🔥 רצף של ${Number(review.streak)} ימים – לא לשבור אותו!` : 'סיום החזרה = בונוס מטבעות 🪙'}</div>
-            </div>
-          </div>
-          <button onClick={() => void g.leave('/practice/daily')} className="bg-sky-500 hover:bg-sky-600 text-white font-black px-5 py-2.5 rounded-2xl shadow-sm cursor-pointer">
-            לחזרה היומית ⏰
           </button>
         </div>
       )}

@@ -16,6 +16,7 @@ export const WORD_BANK: Record<number, BankTopic[]> = {
         w('red', 'אדום', '🔴'), w('blue', 'כחול', '🔵'), w('green', 'ירוק', '🟢'), w('yellow', 'צהוב', '🟡'),
         w('black', 'שחור', '⚫'), w('white', 'לבן', '⚪'), w('pink', 'ורוד', '🩷'), w('orange', 'כתום', '🟠'),
         w('purple', 'סגול', '🟣'), w('brown', 'חום', '🟤'),
+        w('gold', 'זהב', '🥇'), w('silver', 'כסף (צבע)', '🥈'), w('gray', 'אפור', '🩶'),
       ],
     },
     {

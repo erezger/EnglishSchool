@@ -15,12 +15,15 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="he" dir="rtl">
       <head>
-        {/* Rubik (Hebrew) & Nunito (clear English lowercase a, g, b, d, p, q) */}
+        {/* Rubik (Hebrew) & Nunito (clear English lowercase a, g, b, d, p, q).
+            Noto Color Emoji is only a fallback for emoji the computer's own font lacks (e.g. 🪙 or 🪑 on
+            older Windows show as a box). Google serves it in small unicode-range pieces, so only pieces
+            with a missing emoji are downloaded. */}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
           rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&family=Rubik:wght@400;500;600;700;800;900&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&family=Rubik:wght@400;500;600;700;800;900&family=Noto+Color+Emoji&display=swap"
         />
       </head>
       {/* The app script switches theme-* classes on <body> at runtime */}

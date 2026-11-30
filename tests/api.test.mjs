@@ -517,6 +517,18 @@ describe('daily review (spaced repetition)', () => {
     assert.equal(review.count, 2, 'b is due, bat is new, a is not due yet');
   });
 
+  test('words in the mistakes bank come back every day, even when not due', async () => {
+    const { json: p } = await kid('GET', '/api/me/progress');
+    const reviewStats = { ...p.data.reviewStats, 'word:bat': { box: 4, due: '2999-01-01' } };
+    await kid('PUT', '/api/me/progress', { data: { ...p.data, reviewStats }, baseVersion: p.version });
+    assert.equal((await kid('GET', '/api/me/notices')).json.review.count, 1, 'only b is due');
+    const { json: p2 } = await kid('GET', '/api/me/progress');
+    await kid('PUT', '/api/me/progress', { data: { ...p2.data, mistakes: ['bat'] }, baseVersion: p2.version });
+    assert.equal((await kid('GET', '/api/me/notices')).json.review.count, 2, 'b is due and bat is in the mistakes bank');
+    const { json: p3 } = await kid('GET', '/api/me/progress');
+    await kid('PUT', '/api/me/progress', { data: { ...p3.data, mistakes: [], reviewStats: p.data.reviewStats }, baseVersion: p3.version });
+  });
+
   test('daily page: kids only', async () => {
     const kidPage = await fetch(BASE + '/practice/daily', { headers: { Cookie: await cookieOf(kid) } });
     assert.equal(kidPage.status, 200);
@@ -754,5 +766,109 @@ describe('sight words', () => {
     const s = (await parentA('GET', '/api/family')).json.students.find((x) => x.id === kidAId);
     assert.equal(s.progress.sightSeen, 2);
     assert.equal(s.progress.sightKnown, 1);
+  });
+});
+
+describe('change a kid username', () => {
+  test('parent renames the login; old name stops working; taken / invalid names refused', async () => {
+    const newName = `ren_${rnd()}`;
+    assert.equal((await parentA('PATCH', `/api/family/students/${kidAId}`, { username: famB.kid })).status, 409);
+    assert.equal((await parentA('PATCH', `/api/family/students/${kidAId}`, { username: 'a b' })).status, 400);
+    assert.equal((await parentB('PATCH', `/api/family/students/${kidAId}`, { username: newName })).status, 404, 'other family');
+    assert.equal((await parentA('PATCH', `/api/family/students/${kidAId}`, { username: newName.toUpperCase() })).status, 200);
+    const s = (await parentA('GET', '/api/family')).json.students.find((x) => x.id === kidAId);
+    assert.equal(s.username, newName);
+    const old = client();
+    assert.equal((await old('POST', '/api/auth/login', { username: famA.kid, secret: '5555' })).status, 401);
+    await login(newName, '5555');
+    // put it back for the rest of the suite
+    assert.equal((await parentA('PATCH', `/api/family/students/${kidAId}`, { username: famA.kid })).status, 200);
+  });
+});
+
+describe('listen and pick', () => {
+  test('page is for kids, can be switched off, activity accepted, parent summary', async () => {
+    const kid = await login(famA.kid, '5555');
+    const page = await fetch(BASE + '/practice/listen', { headers: { Cookie: await cookieOf(kid) }, redirect: 'manual' });
+    assert.equal(page.status, 200);
+    assert.ok((await page.text()).includes('שומעים ובוחרים'));
+    const asParent = await fetch(BASE + '/practice/listen', { headers: { Cookie: await cookieOf(parentA) }, redirect: 'manual' });
+    assert.ok([303, 307, 308].includes(asParent.status));
+    await parentA('PATCH', `/api/family/students/${kidAId}`, { settings: { disabledModules: ['listen'], dailyGoalMinutes: 0 } });
+    const off = await fetch(BASE + '/practice/listen', { headers: { Cookie: await cookieOf(kid) }, redirect: 'manual' });
+    assert.ok([303, 307, 308].includes(off.status));
+    await parentA('PATCH', `/api/family/students/${kidAId}`, { settings: { disabledModules: [], dailyGoalMinutes: 0 } });
+    assert.equal((await kid('POST', '/api/me/activity', { module: 'listen', answers: 8, correct: 7, seconds: 120 })).status, 200);
+    const { json: p } = await kid('GET', '/api/me/progress');
+    const listenStats = { red: { h: 2, r: 2, c: 4, w: 0, t: 1 }, table: { h: 1, r: 0, c: 1, w: 1, t: 1 } };
+    await kid('PUT', '/api/me/progress', { data: { ...p.data, listenStats }, baseVersion: p.version });
+    const s = (await parentA('GET', '/api/family')).json.students.find((x) => x.id === kidAId);
+    assert.equal(s.progress.listenSeen, 2);
+    assert.equal(s.progress.listenKnown, 1);
+  });
+});
+
+describe('recorded sounds', () => {
+  const put = async (who, key, body, type = 'audio/webm') =>
+    fetch(BASE + `/api/sounds/phoneme/${key}`, {
+      method: 'PUT',
+      headers: { Cookie: await cookieOf(who), 'Content-Type': type, Origin: BASE },
+      body,
+    });
+
+  test('admins record, everyone signed in can play, others cannot change', async () => {
+    const bytes = new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, 1, 2, 3, 4]);
+    assert.equal((await put(admin, 'a', bytes, 'audio/webm;codecs=opus')).status, 200);
+    assert.equal((await put(parentA, 'a', bytes)).status, 403);
+    const kid = await login(famA.kid, '5555');
+    assert.equal((await put(kid, 'a', bytes)).status, 403);
+    assert.equal((await put(admin, 'nope', bytes)).status, 404);
+    assert.equal((await put(admin, 'b', bytes, 'text/html')).status, 415);
+    assert.equal((await put(admin, 'b', new Uint8Array(500 * 1024))).status, 413);
+
+    const { json: m } = await kid('GET', '/api/sounds');
+    assert.ok(m.sounds.phoneme.a > 0, 'manifest lists the recording');
+    const file = await fetch(BASE + `/api/sounds/phoneme/a?v=${m.sounds.phoneme.a}`, { headers: { Cookie: await cookieOf(kid) } });
+    assert.equal(file.status, 200);
+    assert.equal(file.headers.get('content-type'), 'audio/webm');
+    assert.deepEqual(new Uint8Array(await file.arrayBuffer()), bytes);
+    assert.equal((await fetch(BASE + '/api/sounds/phoneme/a')).status, 401, 'not public');
+
+    assert.equal((await kid('DELETE', '/api/sounds/phoneme/a')).status, 403);
+    assert.equal((await admin('DELETE', '/api/sounds/phoneme/a')).status, 200);
+    assert.equal((await kid('GET', '/api/sounds')).json.sounds.phoneme.a, undefined);
+  });
+
+  test('letter names are a separate set: single letters only', async () => {
+    const bytes = new Uint8Array([1, 2, 3]);
+    const p = (kind, key) =>
+      fetch(BASE + `/api/sounds/${kind}/${key}`, { method: 'PUT', headers: { Cookie: '', 'Content-Type': 'audio/mpeg', Origin: BASE }, body: bytes });
+    assert.equal((await p('name', 'a')).status, 401);
+    const putAs = async (kind, key) =>
+      fetch(BASE + `/api/sounds/${kind}/${key}`, { method: 'PUT', headers: { Cookie: await cookieOf(admin), 'Content-Type': 'audio/mpeg', Origin: BASE }, body: bytes });
+    assert.equal((await putAs('name', 'w')).status, 200);
+    assert.equal((await putAs('name', 'sh')).status, 404, 'digraph names are their letters');
+    assert.equal((await putAs('voice', 'a')).status, 404);
+    const { json: m } = await admin('GET', '/api/sounds');
+    assert.ok(m.sounds.name.w > 0);
+    assert.equal(m.sounds.phoneme.w, undefined, 'a name is not a sound');
+    assert.equal((await admin('DELETE', '/api/sounds/name/w')).status, 200);
+  });
+});
+
+describe('daily mission', () => {
+  test('home shows the mission; steps count today activity', async () => {
+    const kid = await login(famB.kid, famB.pin);
+    const home = async () => (await fetch(BASE + '/', { headers: { Cookie: await cookieOf(kid) } })).text();
+    const strip = (h) => h.replace(/<!-- -->/g, '');
+    let html = strip(await home());
+    assert.ok(html.includes('המשימה של היום'));
+    const before = Number(html.match(/data-testid="mission-count">(\d) מתוך/)?.[1]);
+    await kid('POST', '/api/me/activity', { module: 'listen', answers: 8, correct: 8, seconds: 90 });
+    await kid('POST', '/api/me/activity', { module: 'game', answers: 9, correct: 9, seconds: 60 });
+    html = strip(await home());
+    const after = Number(html.match(/data-testid="mission-count">(\d) מתוך/)?.[1]);
+    assert.ok(after >= before, 'never goes down');
+    assert.ok(after >= 2, `game + listen steps done (got ${after})`);
   });
 });

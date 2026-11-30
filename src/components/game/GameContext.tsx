@@ -2,13 +2,14 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ALL_WORDS, LEVELS, type Level } from '@/content/game';
-import { initGameVoices, onVoicesChanged, setSlowSpeech, stopGameSpeech } from '@/lib/game-speech';
+import { initGameVoices, onVoicesChanged, preloadRecordedSounds, setSlowSpeech, stopGameSpeech } from '@/lib/game-speech';
 import { canEarnOnce, canEarnToday, COINS, payDaily, payOnce, withPaidOnce } from '@/lib/earning';
 import { todayStr } from '@/lib/review';
 import type { KidSettings } from '@/lib/modules';
 import { playSfx, type Sfx } from '@/lib/sfx';
 import { logActivity } from '@/lib/use-activity';
 import { useProgress, type ProgressData, type SaveStatus } from '@/lib/use-progress';
+import type { MissionToday } from '@/lib/mission';
 
 export type Tab = 'learn' | 'blend' | 'spell' | 'quiz' | 'challenges';
 
@@ -43,6 +44,9 @@ type GameCtx = {
   modal: null | 'abc' | 'voice' | 'shop';
   setModal: (m: null | 'abc' | 'voice' | 'shop') => void;
   leave: (href: string) => Promise<void>;
+  /** Daily mission: what the server knew at load + game play in this visit. */
+  mission: MissionToday;
+  sessionPlay: { answers: number; seconds: number };
   // effects (rendered by GameApp)
   toasts: Toast[];
   coinPops: CoinPop[];
@@ -64,11 +68,13 @@ const utcToday = () => new Date().toISOString().slice(0, 10); // same "day" as t
 export function GameProvider({
   user,
   settings,
+  mission,
   progress,
   children,
 }: {
   user: { id: string; displayName: string };
   settings: KidSettings;
+  mission: MissionToday;
   progress: { data: ProgressData; version: number };
   children: ReactNode;
 }) {
@@ -82,6 +88,7 @@ export function GameProvider({
   const [confettiKey, setConfettiKey] = useState(0);
   const seq = useRef(0);
   const activity = useRef({ answers: 0, correct: 0, seconds: 0, lastTouch: Date.now() });
+  const [sessionPlay, setSessionPlay] = useState({ answers: 0, seconds: 0 }); // never reset during the visit
 
   const muted = !!data.sfxMuted;
   const sfx = useCallback((t: Sfx) => playSfx(t, muted), [muted]);
@@ -122,11 +129,13 @@ export function GameProvider({
   const answered = useCallback((correct: boolean) => {
     activity.current.answers++;
     if (correct) activity.current.correct++;
+    setSessionPlay((s) => ({ ...s, answers: s.answers + 1 }));
   }, []);
 
   const recordMistake = useCallback(
     (word: string) => {
       activity.current.answers++;
+      setSessionPlay((s) => ({ ...s, answers: s.answers + 1 }));
       const w = word.toLowerCase();
       if (!ALL_WORDS[w]) return;
       mutate((d) => (strings(d.mistakes).includes(w) ? d : { ...d, mistakes: [...strings(d.mistakes), w] }));
@@ -181,6 +190,7 @@ export function GameProvider({
     onVoicesChanged(init);
   }, [data.preferredVoiceName]);
   useEffect(() => setSlowSpeech(!!data.slowSpeech), [data.slowSpeech]);
+  useEffect(() => preloadRecordedSounds(), []);
 
   // daily streak on first open of the day (same rule as the original)
   useEffect(() => {
@@ -208,7 +218,10 @@ export function GameProvider({
     const touch = () => (activity.current.lastTouch = Date.now());
     ['click', 'keydown', 'pointerdown'].forEach((e) => document.addEventListener(e, touch, { passive: true }));
     const tick = setInterval(() => {
-      if (document.visibilityState === 'visible' && Date.now() - activity.current.lastTouch < 60_000) activity.current.seconds += 15;
+      if (document.visibilityState === 'visible' && Date.now() - activity.current.lastTouch < 60_000) {
+        activity.current.seconds += 15;
+        setSessionPlay((s) => ({ ...s, seconds: s.seconds + 15 }));
+      }
     }, 15_000);
     const flushT = setInterval(flushActivity, 120_000);
     const onHide = () => document.visibilityState === 'hidden' && flushActivity();
@@ -247,11 +260,13 @@ export function GameProvider({
       modal,
       setModal,
       leave,
+      mission,
+      sessionPlay,
       toasts,
       coinPops,
       confettiKey,
     }),
-    [user, settings, data, status, mutate, flush, refresh, award, answered, recordMistake, markWordRead, toast, sfx, confetti, level, selectLevel, tab, setTab, modal, leave, toasts, coinPops, confettiKey],
+    [user, settings, data, status, mutate, flush, refresh, award, answered, recordMistake, markWordRead, toast, sfx, confetti, level, selectLevel, tab, setTab, modal, leave, mission, sessionPlay, toasts, coinPops, confettiKey],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

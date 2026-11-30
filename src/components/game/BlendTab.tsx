@@ -152,9 +152,6 @@ export default function BlendTab() {
             <button onClick={() => go(-1)} className="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 font-bold text-sm transition active:scale-95 cursor-pointer">
               ➡️ מילה קודמת
             </button>
-            <button onClick={() => g.setTab('spell')} className="hidden sm:inline-flex bg-teal-50 hover:bg-teal-100 text-teal-700 font-bold text-xs px-4 py-2.5 rounded-xl transition cursor-pointer">
-              ✍️ מוכנה לבנות מילים משמיעה?
-            </button>
             <button onClick={() => go(1)} className="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 font-bold text-sm transition active:scale-95 cursor-pointer">
               מילה הבאה ⬅️
             </button>
