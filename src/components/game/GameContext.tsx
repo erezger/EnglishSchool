@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ALL_WORDS, LEVELS, type Level } from '@/content/game';
 import { initGameVoices, onVoicesChanged, preloadRecordedSounds, setSlowSpeech, stopGameSpeech } from '@/lib/game-speech';
-import { canEarnOnce, canEarnToday, COINS, payDaily, payOnce, withPaidOnce } from '@/lib/earning';
+import { canEarnOnce, capLeft, COINS, DAILY_CAP, payDaily, payLearning, payOnce, paidToday as todayKeysHas, withLearnKeys, withPaidOnce, wordKey } from '@/lib/earning';
 import { todayStr } from '@/lib/review';
 import type { KidSettings } from '@/lib/modules';
 import { playSfx, type Sfx } from '@/lib/sfx';
@@ -29,7 +29,8 @@ type GameCtx = {
   flush: () => Promise<void>;
   refresh: () => Promise<void>;
   /** Pays coins. With `rule` it pays only if that key hasn't paid today (daily) / ever (once). Returns whether it paid. */
-  award: (amount: number, message?: string, rule?: EarnRule) => boolean;
+  /** Pays (clipped to today's cap) and returns the coins actually paid, 0 if none. */
+  award: (amount: number, message?: string, rule?: EarnRule) => number;
   /** Counts an answer for the parent report. */
   answered: (correct: boolean) => void;
   recordMistake: (word: string) => void;
@@ -104,24 +105,36 @@ export function GameProvider({
   dataRef.current = data;
   const claimed = useRef(new Set<string>());
 
+  const capWarned = useRef(false);
   const award = useCallback(
-    (amount: number, message?: string, rule?: EarnRule): boolean => {
+    (amount: number, message?: string, rule?: EarnRule): number => {
       const tag = rule?.daily ? `d:${todayStr()}:${rule.daily}` : rule?.once ? `o:${rule.once}` : null;
-      if (tag && claimed.current.has(tag)) return false;
-      if (rule?.daily && !canEarnToday(dataRef.current, rule.daily)) return false;
-      if (rule?.once && !canEarnOnce(dataRef.current, rule.once)) return false;
+      if (tag && claimed.current.has(tag)) return 0;
+      if (rule?.daily && todayKeysHas(dataRef.current, rule.daily)) return 0;
+      if (rule?.once && !canEarnOnce(dataRef.current, rule.once)) return 0;
+      const paid = amount > 0 ? Math.min(amount, capLeft(dataRef.current)) : 0;
+      if (amount > 0 && paid <= 0) {
+        // today's cap is used up: nothing is recorded, so a first-time reward still waits for another day
+        if (!capWarned.current) toast(`הגעת למקסימום המטבעות להיום (${DAILY_CAP})! ממשיכים ללמוד, ומחר מרוויחים שוב`, '🌙');
+        capWarned.current = true;
+        return 0;
+      }
       if (tag) claimed.current.add(tag);
-      // the op re-checks the rule, so a save re-applied after a conflict can't pay twice
-      if (rule?.daily) mutate((d) => payDaily(d, rule.daily!, amount));
-      else if (rule?.once) mutate((d) => payOnce(d, rule.once!, amount));
-      else if (amount > 0) mutate((d) => ({ ...d, coins: (Number(d.coins) || 0) + amount }));
-      if (!amount || amount <= 0) return true;
+      // the op re-checks the rule and the cap, so a save re-applied after a conflict can't pay twice
+      const op = (d: ProgressData) =>
+        rule?.daily ? payDaily(d, rule.daily, amount) : rule?.once ? payOnce(d, rule.once, amount) : payLearning(d, amount);
+      dataRef.current = op(dataRef.current); // so a second award before the next render sees this one
+      mutate(op);
+      if (paid <= 0) return 0;
       sfx('coin');
       const id = ++seq.current;
-      setCoinPops((p) => [...p, { id, amount }]);
+      setCoinPops((p) => [...p, { id, amount: paid }]);
       setTimeout(() => setCoinPops((p) => p.filter((x) => x.id !== id)), 1200);
-      if (message) toast(`${message} (+${amount} 🪙)`, '🪙');
-      return true;
+      const capNow = paid < amount && !capWarned.current;
+      if (paid < amount) capWarned.current = true;
+      if (message) toast(`${message} (+${paid} 🪙)${capNow ? ' · זה המקסימום להיום 🌙' : ''}`, '🪙');
+      else if (capNow) toast(`הגעת למקסימום המטבעות להיום (${DAILY_CAP})! ממשיכים ללמוד, ומחר מרוויחים שוב`, '🌙');
+      return paid;
     },
     [mutate, sfx, toast],
   );
@@ -148,7 +161,7 @@ export function GameProvider({
       const w = word.toLowerCase();
       if (strings(data.readWords).includes(w)) return;
       mutate((d) => (strings(d.readWords).includes(w) ? d : { ...d, readWords: [...strings(d.readWords), w] }));
-      if (withReward) award(COINS.newWord, `קראת מילה חדשה: ${w}!`);
+      if (withReward) award(COINS.newWord, `קראת מילה חדשה: ${w}!`, { once: wordKey(w) });
     },
     [data.readWords, mutate, award],
   );
@@ -204,7 +217,7 @@ export function GameProvider({
 
   // progress from before the "tests pay once" rule: mark the tests already finished as paid
   useEffect(() => {
-    if (!Array.isArray(progress.data.paidOnce)) mutate(withPaidOnce);
+    if (!Array.isArray(progress.data.paidOnce) || !progress.data.learnKeysV1) mutate((d) => withLearnKeys(withPaidOnce(d)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

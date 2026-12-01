@@ -7,7 +7,7 @@ import { speak, stopSpeaking, warmUpVoices } from '@/lib/speech';
 
 type OpenCheck = { id: string; total: number; answered: number[]; questions: PublicQuestion[] };
 type ResultItem = { type: 'letter' | 'meaning' | 'spell'; label: string; answer: string; given: string; correct: boolean };
-type Finish = { score: number; total: number; coins: number; results: ResultItem[] };
+type Finish = { score: number; total: number; coins: number; results: ResultItem[]; refunded?: number; backToPractice?: string[] };
 
 const decode = (audio: string) => atob(audio).split('').reverse().join('');
 
@@ -120,7 +120,15 @@ export default function CheckRunner({ displayName, check }: { displayName: strin
           <h2 className="text-2xl font-black text-slate-800">
             {result.score} מתוך {result.total} נכונות
           </h2>
-          <div className="text-amber-700 font-black mb-5">+{result.coins} 🪙</div>
+          <div className={`text-amber-700 font-black ${result.backToPractice?.length ? 'mb-2' : 'mb-5'}`}>+{result.coins} 🪙</div>
+          {!!result.backToPractice?.length && (
+            <p className="text-sm text-slate-600 mb-5" data-testid="back-to-practice">
+              <span className="font-english font-bold" dir="ltr">
+                {result.backToPractice.join(', ')}
+              </span>{' '}
+              {result.backToPractice.length === 1 ? 'חוזרת לתרגול, כי עוד לא ממש יושבת' : 'חוזרות לתרגול, כי עוד לא ממש יושבות'}{result.refunded ? ` (${result.refunded}− 🪙)` : ''}. כשתלמדי {result.backToPractice.length === 1 ? 'אותה' : 'אותן'} שוב, המטבעות יחזרו 💪
+            </p>
+          )}
           <div className="space-y-1.5 text-right mb-5">
             {result.results.map((r, i) => (
               <div

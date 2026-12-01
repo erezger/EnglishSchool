@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import { canEarnToday, COINS, payDaily } from '@/lib/earning';
+import { canEarnToday, COINS, DAILY_CAP, earnedTodayCoins, payDaily } from '@/lib/earning';
 import { gameStepDone, MISSION, type MissionStepId } from '@/lib/mission';
 import { moduleEnabled } from '@/lib/modules';
 import { useGame } from './GameContext';
@@ -73,9 +73,15 @@ export default function MissionCard() {
     >
       <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
         <h2 className="text-lg sm:text-xl font-black text-slate-800">{allDone ? '🎉 יום מושלם!' : '🎯 המשימה של היום'}</h2>
-        <span className="text-sm font-black text-slate-600" data-testid="mission-count">
-          {doneCount} מתוך {steps.length} {allDone ? '✅' : ''}
-        </span>
+        <div className="flex items-center gap-2">
+          {/* how much of today's coin cap is used, so "no more coins today" never comes as a surprise */}
+          <span className="text-xs font-extrabold text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-full" data-testid="coins-today" title="מטבעות שהרווחת היום מתרגול">
+            🪙 היום: {Math.min(earnedTodayCoins(g.data), DAILY_CAP)} מתוך {DAILY_CAP}
+          </span>
+          <span className="text-sm font-black text-slate-600" data-testid="mission-count">
+            {doneCount} מתוך {steps.length} {allDone ? '✅' : ''}
+          </span>
+        </div>
       </div>
       <div className={`grid gap-2.5 ${steps.length === 3 ? 'sm:grid-cols-3' : steps.length === 2 ? 'sm:grid-cols-2' : ''}`}>
         {steps.map((s, i) => {

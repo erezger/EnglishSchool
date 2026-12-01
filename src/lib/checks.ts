@@ -1,3 +1,4 @@
+import { unlearn } from './earning';
 import { LETTERS, PHONICS_WORDS } from '@/content/phonics';
 import { WORD_BANK } from '@/content/wordbank';
 import { recordActivity } from './activity';
@@ -305,7 +306,9 @@ export async function finishCheck(studentId: string, checkId: string) {
     const failed = (type: string) => results.filter((r) => r.type === type && !r.correct).map((r) => r.label);
     const failedLetters = failed('letter');
     const failedWords = failed('meaning');
-    data.learnedLetters = arr(data, 'learnedLetters').filter((l) => !failedLetters.includes(l));
+    // what she had marked as known but got wrong goes back to practice, and its coin comes off
+    const back = unlearn(data, { letters: failedLetters, words: failedWords });
+    Object.assign(data, back.data);
     data.mistakes = [...new Set([...arr(data, 'mistakes'), ...failedWords])];
     const stats = { ...spellingStats(data) };
     for (const r of results.filter((x) => x.type === 'spell')) {
@@ -329,7 +332,7 @@ export async function finishCheck(studentId: string, checkId: string) {
     const startedRow = await client.query<{ secs: string | null }>('SELECT EXTRACT(EPOCH FROM (now() - started_at)) AS secs FROM checks WHERE id = $1', [checkId]);
     const seconds = Math.min(Math.round(Number(startedRow.rows[0]?.secs ?? 0)), check.total * 120);
     await recordActivity(studentId, { module: 'check', answers: check.total, correct: score, seconds }, client);
-    return { score, total: check.total, coins, results };
+    return { score, total: check.total, coins, results, refunded: back.coins, backToPractice: [...back.letters, ...back.words] };
   });
 }
 

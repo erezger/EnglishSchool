@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { canEarnToday, COINS, payDaily } from '@/lib/earning';
+import { canEarnToday, COINS, payDaily, unlearn } from '@/lib/earning';
 import { DAILY_BONUS, nextDaily, nextStat, reviewStatsOf, type ReviewExercise } from '@/lib/review';
 import { speak, speakLetter, spellOut, stopSpeaking, warmUpVoices } from '@/lib/speech';
 import { useRoundActivity } from '@/lib/use-activity';
@@ -36,6 +36,7 @@ export default function DailyReview({
   const [answers, setAnswers] = useState<Answer[]>([]);
   const [bonus, setBonus] = useState(0);
   const [fixed, setFixed] = useState(0); // coins for words that left the mistakes bank
+  const [back, setBack] = useState<{ labels: string[]; coins: number }>({ labels: [], coins: 0 }); // marked as known, but not yet
   const doneToday = daily.last === today;
   const coins = Number(data.coins) || 0;
   const streak = (data.dailyReview as { streak?: number } | undefined)?.streak ?? daily.streak;
@@ -46,7 +47,17 @@ export default function DailyReview({
     const label = ex.kind === 'letter' ? ex.letter : ex.word;
     setAnswers((a) => [...a, { key: ex.key, label, correct }]);
     if (ex.kind === 'word' && correct && strings(data.mistakes).includes(ex.word) && canEarnToday(data, `mistake:${ex.word}`)) setFixed((f) => f + COINS.mistakeWord);
-    mutate((d) => {
+    // Marked as known but wrong the first time it's checked here (never answered right in review yet):
+    // it goes back to "not known" and its coin comes off. A slip on something she already proved is just a review.
+    const prevStat = reviewStatsOf(data)[ex.key];
+    const firstCheck = !prevStat || prevStat.box === 0;
+    const unlearnItems = !correct && firstCheck && ex.kind !== 'spell' ? (ex.kind === 'letter' ? { letters: [ex.letter] } : { words: [ex.word] }) : null;
+    if (unlearnItems) {
+      const r = unlearn(data, unlearnItems);
+      if (r.letters.length || r.words.length) setBack((b) => ({ labels: [...b.labels, label], coins: b.coins + r.coins }));
+    }
+    mutate((d0) => {
+      const d = unlearnItems ? unlearn(d0, unlearnItems).data : d0;
       const stats = { ...reviewStatsOf(d) };
       stats[ex.key] = nextStat(stats[ex.key], correct, today);
       const next: ProgressData = { ...d, reviewStats: stats };
@@ -175,6 +186,14 @@ export default function DailyReview({
             ))}
           </div>
           {fixed > 0 && <div className="text-rose-700 font-black mt-1">🎯 +{fixed} 🪙 על מילים שתיקנת מבנק החיזוק</div>}
+          {back.labels.length > 0 && (
+            <p className="text-sm text-slate-600 mt-2" data-testid="back-to-practice">
+              <span className="font-english font-bold" dir="ltr">
+                {back.labels.join(', ')}
+              </span>{' '}
+              {back.labels.length === 1 ? 'חוזרת לתרגול, כי עוד לא ממש יושבת' : 'חוזרות לתרגול, כי עוד לא ממש יושבות'}{back.coins ? ` (${back.coins}− 🪙)` : ''}. כשתלמדי {back.labels.length === 1 ? 'אותה' : 'אותן'} שוב, המטבעות יחזרו 💪
+            </p>
+          )}
           {right < answers.length && <p className="text-sm text-slate-500 mb-4">מה ששכחנו יחזור מחר 🙂</p>}
           <button onClick={goHome} className="px-8 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-lg shadow-md cursor-pointer">
             חזרה למשחק 🏠
