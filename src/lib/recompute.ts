@@ -1,7 +1,7 @@
 import type { SessionUser } from './session';
 import { audit } from './audit';
 import { query, withTransaction } from './db';
-import { COINS, withPaidOnce } from './earning';
+import { COINS, COINS_PER_PRACTICE_DAY, withLearnKeys, withPaidOnce } from './earning';
 import { HttpError } from './http';
 import { DAILY_BONUS } from './review';
 import { GRAMMAR } from '@/content/grammar';
@@ -78,8 +78,9 @@ export function estimateFromProgress(d: Data): RecomputeLine[] {
 }
 
 export async function estimateCoins(studentId: string) {
-  const [progress, daily, checks, adjustments, redeemed] = await Promise.all([
+  const [progress, daily, activeDays, checks, adjustments, redeemed] = await Promise.all([
     query<{ data: Data }>('SELECT data FROM student_progress WHERE user_id = $1', [studentId]),
+    query<{ n: string }>('SELECT count(DISTINCT day) AS n FROM activity WHERE student_id = $1 AND answers > 0', [studentId]),
     query<{ n: string }>("SELECT count(*) AS n FROM activity WHERE student_id = $1 AND module = 'daily' AND answers > 0", [studentId]),
     query<{ n: string; coins: string }>(
       "SELECT count(*) AS n, COALESCE(sum(coins_awarded), 0) AS coins FROM checks WHERE student_id = $1 AND status = 'done'",
@@ -97,6 +98,11 @@ export async function estimateCoins(studentId: string) {
   const lines = estimateFromProgress(data);
   const days = Number(daily.rows[0].n);
   if (days) lines.push({ label: 'חזרה יומית', detail: `${days} ימים × ${DAILY_BONUS}`, coins: days * DAILY_BONUS });
+  // the daily cap: practice can't have paid more than a full day's worth for each day she practised
+  const earned = lines.filter((l) => l.coins > 0).reduce((sum, l) => sum + l.coins, 0);
+  const practiceDays = Math.max(1, Number(activeDays.rows[0].n));
+  const cap = practiceDays * COINS_PER_PRACTICE_DAY;
+  if (earned > cap) lines.push({ label: 'תקרה יומית', detail: `${practiceDays} ימי תרגול × ${COINS_PER_PRACTICE_DAY}`, coins: cap - earned });
   if (Number(checks.rows[0].n)) lines.push({ label: 'מבחנים מההורים', detail: `${checks.rows[0].n} מבחנים`, coins: Number(checks.rows[0].coins) });
   const adj = Number(adjustments.rows[0].coins);
   if (adj) lines.push({ label: 'שינויים שהורים עשו', detail: '', coins: adj });
@@ -124,7 +130,7 @@ export async function applyRecompute(actor: SessionUser, studentId: string, body
     if (!rows[0]) throw new HttpError(404, 'not_found');
     const before = Number(rows[0].data.coins) || 0;
     const delta = target - before;
-    const data = { ...withPaidOnce(rows[0].data), coins: target };
+    const data = { ...withLearnKeys(withPaidOnce(rows[0].data)), coins: target };
     await client.query('UPDATE student_progress SET data = $2, version = version + 1, updated_at = now() WHERE user_id = $1', [studentId, JSON.stringify(data)]);
     if (delta !== 0) {
       await client.query('INSERT INTO coin_adjustments (student_id, amount, applied, reason, created_by) VALUES ($1, $2, $2, $3, $4)', [

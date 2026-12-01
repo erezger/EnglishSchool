@@ -165,8 +165,8 @@ export default function QuizTab({ mistakeMode = false, onExit }: { mistakeMode?:
       });
       // a test pays only the first time it is completed
       const amount = firstTry * COINS.quizPerCorrect + COINS.quizDone;
-      if (g.award(amount, `סיימת את ${lvl.shortName}!`, { once: quizKey(lvl.id) })) setPaid(amount);
-    } else if (g.award(COINS.mistakeRound, 'בונוס סיום בנק החיזוק!', { daily: 'mistakeRound' })) setPaid(COINS.mistakeRound);
+      setPaid(g.award(amount, `סיימת את ${lvl.shortName}!`, { once: quizKey(lvl.id) }));
+    } else setPaid(g.award(COINS.mistakeRound, 'בונוס סיום בנק החיזוק!', { daily: 'mistakeRound' }));
     g.sfx('fanfare');
     g.confetti();
     setFinished(true);
