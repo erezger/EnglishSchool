@@ -405,6 +405,7 @@ describe('mastery checks & coin adjustments', () => {
     assert.equal((await kid('POST', `/api/me/check/${id}/finish`)).status, 404, 'cannot finish twice');
     const { json: p } = await kid('GET', '/api/me/progress');
     assert.deepEqual(p.data.learnedLetters, [], 'failed letters un-marked');
+    assert.deepEqual(p.data.readWords, [], 'failed words un-marked too');
     assert.deepEqual([...p.data.mistakes].sort(), ['bat', 'sat']);
     assert.equal(p.data.spellingStats.cat.s, 0);
     assert.equal(p.data.coins, 10);
@@ -416,7 +417,7 @@ describe('mastery checks & coin adjustments', () => {
   test('all correct: +1 per answer and +5 bonus', async () => {
     const { json: p } = await kid('GET', '/api/me/progress');
     await kid('PUT', '/api/me/progress', {
-      data: { ...p.data, learnedLetters: ['a', 'b', 's'], spellingStats: { cat: { c: 3, w: 1, s: 3, t: 1 } } },
+      data: { ...p.data, learnedLetters: ['a', 'b', 's'], readWords: ['bat', 'sat'], spellingStats: { cat: { c: 3, w: 1, s: 3, t: 1 } } },
       baseVersion: p.version,
     });
     const r = await parentA('POST', `/api/family/students/${kidAId}/checks`, { scopes: ['letters', 'words', 'spelling'], size: 10 });
@@ -437,6 +438,33 @@ describe('mastery checks & coin adjustments', () => {
     const r = await parentA('POST', `/api/family/students/${kidAId}/checks`, { scopes: ['letters'], size: 5 });
     assert.equal((await parentA('DELETE', `/api/family/checks/${r.json.id}`)).status, 200);
     assert.equal((await kid('GET', '/api/me/check')).json.check, null);
+  });
+
+  test('marked as known but failed: back to practice, and the coin it paid comes off', async () => {
+    const { json: p } = await kid('GET', '/api/me/progress');
+    const keep = p.data;
+    const paidOnce = [...(p.data.paidOnce ?? []), 'letter:a', 'word:bat'];
+    await kid('PUT', '/api/me/progress', {
+      data: { ...p.data, learnedLetters: ['a', 'b'], readWords: ['bat'], paidOnce, spellingStats: {} },
+      baseVersion: p.version,
+    });
+    const r = await parentA('POST', `/api/family/students/${kidAId}/checks`, { scopes: ['letters', 'words'], size: 10 });
+    assert.equal(r.status, 201);
+    const { json } = await kid('GET', '/api/me/check');
+    for (const [i, q] of json.check.questions.entries()) {
+      await kid('POST', `/api/me/check/${json.check.id}/answer`, { index: i, answer: answerFor(q, q.type === 'letter' && q.letter === 'b') });
+    }
+    const fin = await kid('POST', `/api/me/check/${json.check.id}/finish`);
+    assert.equal(fin.json.score, 1);
+    assert.equal(fin.json.refunded, 2 + 3, "a's and bat's coins come off; b was right");
+    assert.deepEqual([...fin.json.backToPractice].sort(), ['a', 'bat']);
+    const { json: p2 } = await kid('GET', '/api/me/progress');
+    assert.deepEqual(p2.data.learnedLetters, ['b']);
+    assert.deepEqual(p2.data.readWords, []);
+    assert.ok(!p2.data.paidOnce.includes('letter:a') && !p2.data.paidOnce.includes('word:bat'), 'they can pay again once learned');
+    assert.equal(p2.data.coins, keep.coins - 5 + fin.json.coins);
+    // put the balance back for the tests below
+    await kid('PUT', '/api/me/progress', { data: { ...p2.data, coins: keep.coins }, baseVersion: p2.version });
   });
 
   test('parent removes/adds coins with a reason; never below zero; kid gets a notice once', async () => {
@@ -488,7 +516,8 @@ describe('mastery checks & coin adjustments', () => {
     assert.equal(r.json.applied, -380);
     const after = (await kid('GET', '/api/me/progress')).json.data;
     assert.equal(after.coins, 120);
-    assert.deepEqual(after.paidOnce.sort(), ['bd', 'quiz:1'], 'finished tests are marked as paid');
+    assert.deepEqual(after.paidOnce.sort(), ['bd', 'letter:a', 'letter:b', 'letter:s', 'quiz:1'], 'finished tests and learned letters are marked as paid');
+    assert.equal(after.learnKeysV1, true);
     const notice = (await kid('GET', '/api/me/notices')).json.adjustments.at(-1);
     assert.equal(notice.amount, -380);
     assert.equal(notice.reason, 'עדכון לפי כללי המטבעות החדשים');

@@ -166,7 +166,7 @@ function BdGame() {
     }
     // a challenge pays only the first time it is completed
     const amount = final * COINS.bdPerCorrect + (final >= 8 ? COINS.bdChampion : 0);
-    setPaid(g.award(amount, final >= 8 ? 'אלופת ה-b/d/p/q!' : 'סיימת את האתגר!', { once: BD_KEY }) ? amount : 0);
+    setPaid(g.award(amount, final >= 8 ? 'אלופת ה-b/d/p/q!' : 'סיימת את האתגר!', { once: BD_KEY }));
     setIndex(10);
   }
   const firstTime = canEarnOnce(g.data, BD_KEY);
