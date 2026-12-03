@@ -64,30 +64,7 @@ export default function ChecksAndCoins({
       {student.checks.length > 0 && (
         <div className="space-y-1.5 mb-2">
           {student.checks.map((c) => (
-            <div key={c.id} className="text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-bold text-slate-700">
-                  📝 {formatDate(c.createdAt)} · {STATUS[c.status] ?? c.status}
-                  {c.status === 'done' && (
-                    <>
-                      {' '}
-                      ·{' '}
-                      <span className={c.score! / c.total >= 0.8 ? 'text-emerald-700' : 'text-rose-700'}>
-                        {c.score}/{c.total}
-                      </span>{' '}
-                      · +{c.coinsAwarded} 🪙
-                    </>
-                  )}
-                  {c.status !== 'done' && <> · {c.total} שאלות</>}
-                </span>
-              </div>
-              {c.failed.length > 0 && (
-                <div className="mt-1 text-rose-700" dir="auto">
-                  לא ידע/ה: <span className="font-english font-bold">{c.failed.join(', ')}</span>{' '}
-                  <span className="text-slate-500">(חזרו לתרגול)</span>
-                </div>
-              )}
-            </div>
+            <CheckRow key={c.id} check={c} />
           ))}
         </div>
       )}
@@ -325,5 +302,74 @@ function CoinsModal({ student, qs, onClose, onDone }: { student: StudentSummary;
         </div>
       </form>
     </Modal>
+  );
+}
+
+const TYPE_LABEL: Record<string, string> = { letter: 'שם האות', meaning: 'פירוש המילה', spell: 'איות' };
+
+/** One check in the list; a finished one opens to show every question and her answer. */
+function CheckRow({ check: c }: { check: StudentSummary['checks'][number] }) {
+  const [open, setOpen] = useState(false);
+  const done = c.status === 'done';
+  return (
+    <div className="text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" data-testid="check-row">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="font-bold text-slate-700">
+          📝 {formatDate(c.createdAt)} · {STATUS[c.status] ?? c.status}
+          {done && (
+            <>
+              {' '}
+              ·{' '}
+              <span className={c.score! / c.total >= 0.8 ? 'text-emerald-700' : 'text-rose-700'}>
+                {c.score}/{c.total}
+              </span>{' '}
+              · +{c.coinsAwarded} 🪙
+            </>
+          )}
+          {!done && <> · {c.total} שאלות</>}
+        </span>
+        {done && c.items.length > 0 && (
+          <button onClick={() => setOpen((o) => !o)} aria-expanded={open} className="font-extrabold text-indigo-700 hover:underline cursor-pointer">
+            {open ? 'הסתר ▲' : 'כל השאלות ▼'}
+          </button>
+        )}
+      </div>
+      {c.failed.length > 0 && (
+        <div className="mt-1 text-rose-700" dir="auto">
+          לא ידע/ה: <span className="font-english font-bold">{c.failed.join(', ')}</span>{' '}
+          <span className="text-slate-500">(חזרו לתרגול)</span>
+        </div>
+      )}
+      {open && (
+        <table className="w-full mt-2 bg-white rounded-lg border border-slate-200 overflow-hidden" data-testid="check-items">
+          <thead className="bg-slate-100 text-slate-600">
+            <tr>
+              <th className="text-right px-2 py-1 font-bold">שאלה</th>
+              <th className="text-right px-2 py-1 font-bold">התשובה הנכונה</th>
+              <th className="text-right px-2 py-1 font-bold">מה ענתה</th>
+            </tr>
+          </thead>
+          <tbody>
+            {c.items.map((it, i) => (
+              <tr key={i} className={`border-t border-slate-100 ${it.correct ? '' : 'bg-rose-50/60'}`}>
+                <td className="px-2 py-1">
+                  <span className="text-slate-500">{TYPE_LABEL[it.type] ?? it.type}: </span>
+                  <span className="font-english font-bold" dir="ltr">
+                    {it.label}
+                  </span>
+                </td>
+                <td className="px-2 py-1 font-bold" dir="auto">
+                  {it.answer}
+                </td>
+                <td className={`px-2 py-1 font-bold ${it.correct ? 'text-emerald-700' : 'text-rose-700'}`} dir="auto">
+                  {it.correct ? '✓ ' : '✗ '}
+                  {it.given || '(בלי תשובה)'}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </div>
   );
 }

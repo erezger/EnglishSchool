@@ -412,6 +412,8 @@ describe('mastery checks & coin adjustments', () => {
     const fam = (await parentA('GET', '/api/family')).json.students.find((s) => s.id === kidAId);
     assert.equal(fam.checks[0].score, 0);
     assert.equal(fam.checks[0].failed.length, 6);
+    assert.equal(fam.checks[0].items.length, 6, 'parents see every question');
+    assert.ok(fam.checks[0].items.every((it) => it.correct === false && typeof it.answer === 'string' && 'given' in it));
   });
 
   test('all correct: +1 per answer and +5 bonus', async () => {

@@ -99,6 +99,7 @@ export default function StudentCard({
         <Stat label="משפטים" value={String(p.readSentences)} />
         <Stat label="רצף ימים" value={`🔥 ${p.dailyStreak}`} />
       </div>
+      <LastCheck student={student} onOpen={() => setOpen(true)} />
       {p.listenSeen > 0 && (
         <div className="mt-2 text-xs font-bold text-slate-600 bg-emerald-50/60 border border-emerald-100 rounded-xl px-3 py-2">
           👂 שומעים ובוחרים: {p.listenKnown} מתוך {p.listenSeen} מילים כבר באוסף (מזהה אותן גם כתובות)
@@ -376,5 +377,37 @@ function Stat({ label, value }: { label: string; value: string }) {
       <div className="text-[11px] text-slate-500 font-bold">{label}</div>
       <div className="text-sm font-black text-slate-800">{value}</div>
     </div>
+  );
+}
+
+/** The latest check, visible without opening "ניהול" (the full list and details live there). */
+function LastCheck({ student, onOpen }: { student: StudentSummary; onOpen: () => void }) {
+  const c = student.checks[0];
+  if (!c) return null;
+  const done = c.status === 'done';
+  return (
+    <button
+      onClick={onOpen}
+      data-testid="last-check"
+      className="mt-2 w-full text-right text-xs font-bold text-slate-600 bg-amber-50/60 hover:bg-amber-50 border border-amber-100 rounded-xl px-3 py-2 cursor-pointer"
+    >
+      📝 מבחן אחרון ({formatDate(c.createdAt)}):{' '}
+      {done ? (
+        <>
+          <span className={c.score! / c.total >= 0.8 ? 'text-emerald-700' : 'text-rose-700'}>
+            {c.score} מתוך {c.total}
+          </span>
+          {c.failed.length > 0 && (
+            <>
+              {' '}
+              · חזרו לתרגול: <span className="font-english" dir="ltr">{c.failed.join(', ')}</span>
+            </>
+          )}
+        </>
+      ) : (
+        <>{c.status === 'in_progress' ? 'באמצע' : 'ממתין שתפתח/י אותו'}</>
+      )}{' '}
+      <span className="text-indigo-700">· פירוט ב"ניהול" ←</span>
+    </button>
   );
 }
