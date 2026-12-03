@@ -10,6 +10,7 @@ export type StudentSummary = {
     dailyStreak: number;
     lastActiveDate: string | null;
     completedLevels: number;
+    levelsDone: { level: number; coins: number }[]; // what undoing each stage would take back
     learnedLetters: number;
     readWords: number;
     readSentences: number;

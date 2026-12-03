@@ -32,6 +32,7 @@ export default function StudentCard({
   const [name, setName] = useState(student.displayName);
   const [username, setUsername] = useState(student.username);
   const [grade, setGrade] = useState<string>(student.grade ? String(student.grade) : '');
+  const [undo, setUndo] = useState<{ level: number; coins: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const p = student.progress;
@@ -218,6 +219,58 @@ export default function StudentCard({
           <ModuleSettings student={student} qs={qs} onChanged={onChanged} />
 
           <ChecksAndCoins student={student} qs={qs} onChanged={onChanged} />
+
+          {/* Undo a stage marked done by mistake */}
+          {p.levelsDone.length > 0 && (
+            <div data-testid="level-undo">
+              <h4 className="text-sm font-black text-slate-700 mb-1">↩️ ביטול שלב שסומן בטעות</h4>
+              <p className="text-xs text-slate-500 mb-2">
+                השלב, האותיות, המילים והמשפטים שלו יחזרו ל&quot;עוד לא נעשה&quot;, והמטבעות שהשלב נתן יורדו. {student.displayName} תראה/יראה הודעה.
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {p.levelsDone.map((l) => (
+                  <Btn
+                    key={l.level}
+                    variant={undo?.level === l.level ? 'primary' : 'secondary'}
+                    className="!px-3 !py-1.5 text-xs"
+                    disabled={busy}
+                    onClick={() => setUndo(undo?.level === l.level ? null : { level: l.level, coins: String(l.coins) })}
+                  >
+                    שלב {l.level} ✓
+                  </Btn>
+                ))}
+              </div>
+              {undo && (
+                <form
+                  className="mt-2 flex flex-wrap items-end gap-2 bg-amber-50/60 border border-amber-200 rounded-xl p-3"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void act(async () => {
+                      await api(`${base}/levels${qs}`, { method: 'POST', body: { level: undo.level, coins: Number(undo.coins) || 0 } });
+                      setUndo(null);
+                    });
+                  }}
+                >
+                  <label className="text-xs font-bold text-slate-700">
+                    מטבעות להורדה (ההצעה: מה ששלב {undo.level} נתן)
+                    <input
+                      value={undo.coins}
+                      onChange={(e) => setUndo({ ...undo, coins: e.target.value.replace(/\D/g, '') })}
+                      inputMode="numeric"
+                      data-testid="level-undo-coins"
+                      className="block mt-1 w-28 px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold focus:outline-none focus:border-indigo-500"
+                    />
+                  </label>
+                  <Btn type="submit" variant="danger" disabled={busy}>
+                    בטל את שלב {undo.level}
+                  </Btn>
+                  <Btn variant="ghost" onClick={() => setUndo(null)}>
+                    סגור
+                  </Btn>
+                </form>
+              )}
+            </div>
+          )}
 
           {/* Account */}
           <div>

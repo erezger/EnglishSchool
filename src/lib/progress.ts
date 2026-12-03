@@ -4,6 +4,7 @@ import { audit } from './audit';
 import { query, withTransaction } from './db';
 import { addDays, todayStr } from './review';
 import { listenSummary } from './listen';
+import { levelUndoPlans } from './undo-level';
 
 export type ProgressData = Record<string, unknown>;
 export type Progress = { data: ProgressData; version: number; updatedAt: string };
@@ -187,6 +188,7 @@ export function summarize(data: ProgressData | undefined) {
     dailyStreak: Number(data?.dailyStreak) || 0,
     lastActiveDate: typeof data?.lastActiveDate === 'string' ? data.lastActiveDate : null,
     completedLevels: arr('completedLevels').length,
+    levelsDone: levelUndoPlans(data).map((p) => ({ level: p.level, coins: p.coins })),
     learnedLetters: arr('learnedLetters').filter((l) => typeof l === 'string' && l.length === 1).length,
     readWords: arr('readWords').length,
     readSentences: arr('readSentences').length,
