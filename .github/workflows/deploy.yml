@@ -1,9 +1,9 @@
 name: Deploy to Oracle
 
+# Runs only when started by hand (Actions -> this workflow -> Run workflow), not on every merge,
+# to save GitHub Actions minutes. Merging to main alone does NOT deploy.
 on:
-  push:
-    branches:
-      - main
+  workflow_dispatch:
 
 jobs:
   deploy:

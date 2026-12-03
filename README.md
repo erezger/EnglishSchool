@@ -81,6 +81,8 @@ nginx: see `deploy/nginx.conf.example` (proxy to 127.0.0.1:APP_PORT, keep the X-
   **Never** run `docker compose down -v` / `docker volume prune` on the server.
 - Pin the project name in each server `.env` (different per environment!) so renaming a folder can't
   switch to a new empty volume: `COMPOSE_PROJECT_NAME=school` / `COMPOSE_PROJECT_NAME=school-staging`.
+- Deploys are manual: GitHub → Actions → "Deploy Staging to Oracle" or "Deploy to Oracle" → Run workflow
+  (merging alone does not deploy, to save Actions minutes).
 - Every deploy (GitHub Actions) first dumps the DB to `~/backups/<env>/<date>_<commit>.sql.gz`
   (last 14 kept). If the backup fails, the deploy is aborted.
 
