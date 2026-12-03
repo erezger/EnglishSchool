@@ -1,13 +1,14 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { pageUserHeaders } from './page-user';
 
 /** Fire-and-forget activity report (survives navigation thanks to keepalive). */
 export function logActivity(module: string, answers: number, correct: number, seconds: number) {
   if (!answers && !seconds) return;
   void fetch('/api/me/activity', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...pageUserHeaders() },
     body: JSON.stringify({ module, answers, correct, seconds: Math.round(seconds) }),
     keepalive: true,
   }).catch(() => {});

@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import { getCurrentUser } from '@/lib/session';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -11,9 +12,11 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // data-uid: who this page belongs to, see src/lib/page-user.ts
+  const user = await getCurrentUser().catch(() => null);
   return (
-    <html lang="he" dir="rtl">
+    <html lang="he" dir="rtl" data-uid={user?.id ?? ''}>
       <head>
         {/* Rubik (Hebrew) & Nunito (clear English lowercase a, g, b, d, p, q).
             Noto Color Emoji is only a fallback for emoji the computer's own font lacks (e.g. 🪙 or 🪑 on

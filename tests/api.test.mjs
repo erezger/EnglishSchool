@@ -155,6 +155,20 @@ describe('student permissions', () => {
     assert.equal(stale.json.current.data.coins, 90);
     assert.equal(stale.json.current.data.parentRewards, undefined);
   });
+
+  test("a page opened for another kid on this computer can't read or save here", async () => {
+    // Sisters share one browser: kid A's old tab must not save into kid B's account after B logs in.
+    const { json: p } = await kidB('GET', '/api/me/progress');
+    const asA = { 'X-Page-User': kidAId };
+    const read = await kidB('GET', '/api/me/progress', undefined, asA);
+    assert.equal(read.status, 401);
+    assert.equal(read.json.error, 'user_changed');
+    const save = await kidB('PUT', '/api/me/progress', { data: { ...p.data, completedLevels: [3, 4, 5] }, baseVersion: p.version }, asA);
+    assert.equal(save.status, 401);
+    const { json: after } = await kidB('GET', '/api/me/progress');
+    assert.equal(after.version, p.version, 'nothing saved');
+    assert.equal((await kidB('GET', '/api/me/progress', undefined, { 'X-Page-User': kidBId })).status, 200, 'own page still works');
+  });
 });
 
 describe('family isolation', () => {

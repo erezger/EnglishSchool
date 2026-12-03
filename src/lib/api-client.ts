@@ -1,5 +1,7 @@
 'use client';
 
+import { pageUserHeaders } from './page-user';
+
 /** Small fetch wrapper for the React pages: JSON in/out, Hebrew error messages, 401 -> login. */
 export class ApiError extends Error {
   constructor(
@@ -19,7 +21,7 @@ export async function api<T = unknown>(
   try {
     res = await fetch(url, {
       method: options.method ?? 'GET',
-      headers: options.body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
+      headers: { ...(options.body !== undefined ? { 'Content-Type': 'application/json' } : {}), ...pageUserHeaders() },
       body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
       cache: 'no-store',
     });
