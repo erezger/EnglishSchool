@@ -167,6 +167,8 @@ export type CheckSummary = {
   createdAt: string;
   finishedAt: string | null;
   failed: string[];
+  /** every question of a finished check: what was asked, the right answer and what she answered */
+  items: { type: string; label: string; answer: string; given: string; correct: boolean }[];
 };
 
 export async function recentChecks(familyId: string): Promise<Map<string, CheckSummary[]>> {
@@ -200,6 +202,7 @@ export async function recentChecks(familyId: string): Promise<Map<string, CheckS
       createdAt: r.created_at.toISOString(),
       finishedAt: r.finished_at?.toISOString() ?? null,
       failed: (r.results ?? []).filter((x) => !x.correct).map((x) => x.label),
+      items: (r.results ?? []).map((x) => ({ type: x.type, label: x.label, answer: x.answer, given: x.given, correct: x.correct })),
     });
     map.set(r.student_id, list);
   }

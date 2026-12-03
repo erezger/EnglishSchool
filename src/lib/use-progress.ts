@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { pageUserHeaders } from './page-user';
 
 export type ProgressData = Record<string, unknown>;
 type Op = (data: ProgressData) => ProgressData;
@@ -54,7 +55,7 @@ export function useProgress(initial: { data: ProgressData; version: number }, op
         const body = JSON.stringify({ data: payload, baseVersion: base.current.version });
         const res = await fetch('/api/me/progress', {
           method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', ...pageUserHeaders() },
           body,
           keepalive: body.length < 60_000, // browsers cap keepalive bodies at 64KB
         });
@@ -109,7 +110,7 @@ export function useProgress(initial: { data: ProgressData; version: number }, op
   const pull = useCallback(async (quiet: boolean) => {
     if (inflight.current || pending.current.length) return;
     try {
-      const res = await fetch('/api/me/progress', { cache: 'no-store' });
+      const res = await fetch('/api/me/progress', { cache: 'no-store', headers: pageUserHeaders() });
       if (res.status === 401) {
         window.location.href = '/login?expired=1';
         return;

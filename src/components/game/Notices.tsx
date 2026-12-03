@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { pageUserHeaders } from '@/lib/page-user';
 import { LEVELS } from '@/content/game';
 import { moduleEnabled } from '@/lib/modules';
 import { useGame } from './GameContext';
@@ -21,7 +22,7 @@ export default function Notices() {
 
   const load = useCallback(async () => {
     try {
-      const res = await fetch('/api/me/notices', { cache: 'no-store' });
+      const res = await fetch('/api/me/notices', { cache: 'no-store', headers: pageUserHeaders() });
       if (res.status === 401) {
         window.location.href = '/login?expired=1';
         return;
@@ -49,7 +50,7 @@ export default function Notices() {
   function ackCoins() {
     const ids = (coinNotice ?? []).map((a) => a.id);
     setCoinNotice(null);
-    fetch('/api/me/notices/seen', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids }) }).catch(() => {});
+    fetch('/api/me/notices/seen', { method: 'POST', headers: { 'Content-Type': 'application/json', ...pageUserHeaders() }, body: JSON.stringify({ ids }) }).catch(() => {});
     void g.refresh(); // pick up the new coin balance right away
   }
 

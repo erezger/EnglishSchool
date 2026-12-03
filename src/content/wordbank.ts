@@ -124,6 +124,18 @@ export const WORD_BANK: Record<number, BankTopic[]> = {
       words: [
         w('shirt', 'חולצה', '👕'), w('dress', 'שמלה', '👗'), w('shoes', 'נעליים', '👟'), w('socks', 'גרביים', '🧦'),
         w('coat', 'מעיל', '🧥'), w('skirt', 'חצאית', '👗'), w('pants', 'מכנסיים', '👖'),
+        w('scarf', 'צעיף', '🧣'), w('boots', 'מגפיים', '👢'), w('umbrella', 'מטרייה', '☂️'),
+      ],
+    },
+    {
+      // the 4th-grade workbook's first unit (food and drinks): a picnic and a sandwich shop
+      id: 'g4-meal', title: 'ארוחה וכריכים', icon: '🥪',
+      words: [
+        w('sandwich', 'כריך', '🥪'), w('chicken', 'עוף', '🍗'), w('meat', 'בשר', '🥩'), w('chips', "צ'יפס", '🍟'),
+        w('salad', 'סלט', '🥗'), w('cheese', 'גבינה', '🧀'), w('tomato', 'עגבנייה', '🍅'), w('carrot', 'גזר', '🥕'),
+        w('pepper', 'פלפל', '🫑'), w('onion', 'בצל', '🧅'), w('spinach', 'תרד', '🥬'), w('vegetables', 'ירקות', '🥦'),
+        w('fruit', 'פירות', '🍇'), w('cookie', 'עוגייה', '🍪'), w('chocolate', 'שוקולד', '🍫'), w('tea', 'תה', '🍵'),
+        w('coffee', 'קפה', '☕'), w('milkshake', 'מילקשייק', '🥤'),
       ],
     },
     {

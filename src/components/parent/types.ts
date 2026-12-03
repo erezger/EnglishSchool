@@ -10,6 +10,7 @@ export type StudentSummary = {
     dailyStreak: number;
     lastActiveDate: string | null;
     completedLevels: number;
+    levelsDone: { level: number; coins: number }[]; // what undoing each stage would take back
     learnedLetters: number;
     readWords: number;
     readSentences: number;
@@ -49,6 +50,7 @@ export type StudentSummary = {
     createdAt: string;
     finishedAt: string | null;
     failed: string[];
+    items: { type: string; label: string; answer: string; given: string; correct: boolean }[];
   }[];
   coinAdjustments: { amount: number; reason: string; createdAt: string; seen: boolean }[];
   checkable: { letters: number; words: number; spelling: number };
