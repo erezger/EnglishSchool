@@ -235,6 +235,37 @@ describe('parent actions', () => {
     assert.equal(p.data.coins, 60, 'cancel refunded 40');
   });
 
+  test('parent can undo a stage marked done by mistake, with its coins', async () => {
+    const { json: p } = await kidA('GET', '/api/me/progress');
+    const data = {
+      ...p.data,
+      completedLevels: [1, 3],
+      learnedLetters: ['a', 'o', 'c'],
+      paidOnce: ['quiz:1', 'quiz:3', 'letter:a', 'letter:o', 'letter:c'],
+    };
+    assert.equal((await kidA('PUT', '/api/me/progress', { data, baseVersion: p.version })).status, 200);
+    const kid = (await parentA('GET', '/api/family')).json.students.find((s) => s.id === kidAId);
+    const plan = kid.progress.levelsDone.find((l) => l.level === 3);
+    assert.equal(plan.coins, 2 * 2 + 45, 'two letters + the stage test');
+
+    assert.equal((await parentB('POST', `/api/family/students/${kidAId}/levels`, { level: 3 })).status, 404, 'other family');
+    const r = await parentA('POST', `/api/family/students/${kidAId}/levels`, { level: 3, coins: 40 });
+    assert.equal(r.status, 200, JSON.stringify(r.json));
+    assert.equal(r.json.applied, -40);
+    assert.equal((await parentA('POST', `/api/family/students/${kidAId}/levels`, { level: 3 })).status, 409, 'already undone');
+
+    const { json: after } = await kidA('GET', '/api/me/progress');
+    assert.deepEqual(after.data.completedLevels, [1]);
+    assert.deepEqual(after.data.learnedLetters, ['a']);
+    assert.deepEqual(after.data.paidOnce, ['quiz:1', 'letter:a'], 'stage 3 pays again when she really does it');
+    assert.equal(after.data.coins, p.data.coins - 40);
+    const n = (await kidA('GET', '/api/me/notices')).json.adjustments;
+    assert.deepEqual(n.map((a) => [a.amount, a.reason]), [[-40, 'שלב 3 בוטל, צריך לעשות אותו שוב']], 'the kid is told why');
+    await kidA('POST', '/api/me/notices/seen', { ids: n.map((a) => a.id) });
+    // put progress back as it was for the tests below
+    await kidA('PUT', '/api/me/progress', { data: p.data, baseVersion: after.version });
+  });
+
   test('changing a PIN logs the kid out everywhere', async () => {
     const c = await login(famA.kid, famA.pin);
     assert.equal((await parentA('POST', `/api/family/students/${kidAId}/pin`, { pin: '5555', confirmPassword: famA.pw })).status, 200);

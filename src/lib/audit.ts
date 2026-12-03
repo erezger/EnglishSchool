@@ -9,6 +9,7 @@ export type AuditAction =
   | 'user.delete'
   | 'user.secret_change'
   | 'progress.reset'
+  | 'progress.level_undo'
   | 'reward.create'
   | 'reward.delete'
   | 'redemption.request'
