@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { pageUserHeaders } from '@/lib/page-user';
 import { SHOP_AVATARS, SHOP_PETS, SHOP_THEMES, type ShopItem, type ShopTheme } from '@/content/game';
 import { useGame } from './GameContext';
 
@@ -152,7 +153,7 @@ function ParentRewards() {
 
   const load = useCallback(async () => {
     try {
-      const res = await fetch('/api/me/rewards', { cache: 'no-store' });
+      const res = await fetch('/api/me/rewards', { cache: 'no-store', headers: pageUserHeaders() });
       if (res.status === 401) {
         window.location.href = '/login?expired=1';
         return;
@@ -177,7 +178,7 @@ function ParentRewards() {
     setBusy(true);
     try {
       await g.flush(); // the server must see our latest coins first
-      const res = await fetch('/api/me/redemptions', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ rewardId: r.id }) });
+      const res = await fetch('/api/me/redemptions', { method: 'POST', headers: { 'Content-Type': 'application/json', ...pageUserHeaders() }, body: JSON.stringify({ rewardId: r.id }) });
       if (res.status === 401) {
         window.location.href = '/login?expired=1';
         return;

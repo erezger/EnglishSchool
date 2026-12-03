@@ -1,3 +1,4 @@
+import { headers } from 'next/headers';
 import { NextResponse, type NextRequest } from 'next/server';
 import { getCurrentUser, type Role, type SessionUser } from './session';
 
@@ -67,6 +68,10 @@ export async function readJson<T = Record<string, unknown>>(req: NextRequest, ma
 export async function requireUser(...roles: Role[]): Promise<SessionUser> {
   const user = await getCurrentUser();
   if (!user) throw new HttpError(401, 'unauthenticated', 'צריך להתחבר מחדש');
+  // The page was opened for someone else (another kid logged in on this computer since):
+  // refuse, so its saves don't land in the wrong account. 401 makes the page reload as the current user.
+  const pageUser = (await headers()).get('x-page-user');
+  if (pageUser && pageUser !== user.id) throw new HttpError(401, 'user_changed', 'משתמש אחר התחבר במחשב הזה');
   if (roles.length && !roles.includes(user.role)) throw new HttpError(403, 'forbidden', 'אין הרשאה לפעולה הזו');
   return user;
 }
