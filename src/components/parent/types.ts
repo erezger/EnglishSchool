@@ -49,6 +49,7 @@ export type StudentSummary = {
     createdAt: string;
     finishedAt: string | null;
     failed: string[];
+    items: { type: string; label: string; answer: string; given: string; correct: boolean }[];
   }[];
   coinAdjustments: { amount: number; reason: string; createdAt: string; seen: boolean }[];
   checkable: { letters: number; words: number; spelling: number };
